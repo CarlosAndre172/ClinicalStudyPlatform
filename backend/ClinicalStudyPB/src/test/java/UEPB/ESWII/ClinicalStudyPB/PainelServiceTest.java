@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,11 +30,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.CandidatosDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.ParticipantesDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.PedidosDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.VisitasDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ResumoDoEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoVisita;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.StatusEstudo;
@@ -43,9 +44,12 @@ import UEPB.ESWII.ClinicalStudyPB.repository.ParticipacaoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.SolicitacaoParticipanteRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaPlanejadaRepository;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
 import UEPB.ESWII.ClinicalStudyPB.service.AgendaService;
 import UEPB.ESWII.ClinicalStudyPB.service.PainelService;
 import UEPB.ESWII.ClinicalStudyPB.service.RecursoNaoEncontradoException;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
+import UEPB.ESWII.ClinicalStudyPB.support.ContaNoContexto;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 
@@ -57,6 +61,17 @@ import jakarta.persistence.EntityManagerFactory;
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Transactional
 class PainelServiceTest {
+
+    /** RF31 (T173): a visão geral é filtrada pelos estudos que a conta lê; o coordenador lê todos. */
+    @BeforeEach
+    void entrarComoCoordenador() {
+        ContaNoContexto.coordenador();
+    }
+
+    @AfterEach
+    void sairDaConta() {
+        ContaNoContexto.sair();
+    }
 
     /** Instante fixo dos cenários: uma segunda-feira às 10:00 no fuso do centro. */
     private static final LocalDateTime AGORA = LocalDateTime.of(2026, 11, 30, 10, 0);
@@ -86,6 +101,9 @@ class PainelServiceTest {
     @Autowired
     private SolicitacaoParticipanteRepository solicitacaoRepository;
 
+    @Autowired
+    private AutorizacaoPorEstudo autorizacao;
+
     private UUID pesquisadorId;
     private UUID coordenadorId;
 
@@ -107,6 +125,7 @@ class PainelServiceTest {
                 + "limite_participantes, status) VALUES (CAST(? AS UUID), ?, 'Cenario T144', CAST(? AS UUID), ?, ?, ?, "
                 + "'EXECUCAO')", id.toString(), titulo, pesquisadorId.toString(), Date.valueOf(HOJE.minusDays(60)),
                 Date.valueOf(HOJE.plusDays(180)), limite);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, id);
         return id;
     }
 
@@ -541,7 +560,7 @@ class PainelServiceTest {
 
     private PainelService painelComRelogio(Clock relogio) {
         return new PainelService(estudoRepository, candidatoRepository, participacaoRepository,
-                visitaPlanejadaRepository, visitaAgendadaRepository, solicitacaoRepository, relogio);
+                visitaPlanejadaRepository, visitaAgendadaRepository, solicitacaoRepository, relogio, autorizacao);
     }
 
     @Test

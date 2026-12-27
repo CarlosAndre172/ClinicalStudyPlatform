@@ -34,8 +34,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SolicitanteRetirada;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaAgendada;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
-import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService;
 import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService.ComandoRetirada;
+import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -95,6 +96,7 @@ class RetiradaCascataIntegracaoTest {
             jdbc.update("DELETE FROM candidatos WHERE estudo_id = CAST(? AS UUID)", e);
             jdbc.update("DELETE FROM acoes WHERE visita_id IN " + visitasPl, e);
             jdbc.update("DELETE FROM visitas_planejadas WHERE estudo_id = CAST(? AS UUID)", e);
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", e);
             jdbc.update("DELETE FROM estudos WHERE id = CAST(? AS UUID)", e);
         }
         estudosCriados.clear();
@@ -108,6 +110,7 @@ class RetiradaCascataIntegracaoTest {
                 + "limite_participantes, status) VALUES (CAST(? AS UUID), ?, 'Testar cascata T106', CAST(? AS UUID), "
                 + "?, ?, 6, 'EXECUCAO')", estudoId.toString(), "Cascata T106 " + estudoId, pesquisadorId.toString(),
                 Date.valueOf(hoje.minusDays(60)), Date.valueOf(hoje.plusDays(180)));
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudoId);
         return estudoId;
     }
 

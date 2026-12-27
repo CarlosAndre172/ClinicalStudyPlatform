@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ErroResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.RelatorioEstudoResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
-import UEPB.ESWII.ClinicalStudyPB.service.ExportadorCsv;
 import UEPB.ESWII.ClinicalStudyPB.service.ExportadorCsv.Tipo;
+import UEPB.ESWII.ClinicalStudyPB.service.ExportadorCsv;
 import UEPB.ESWII.ClinicalStudyPB.service.RelatorioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -53,7 +55,10 @@ public class RelatorioController {
     private final RelatorioService relatorioService;
     private final ExportadorCsv exportadorCsv;
 
-    public RelatorioController(RelatorioService relatorioService, ExportadorCsv exportadorCsv) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public RelatorioController(RelatorioService relatorioService, ExportadorCsv exportadorCsv, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.relatorioService = relatorioService;
         this.exportadorCsv = exportadorCsv;
     }
@@ -89,6 +94,7 @@ public class RelatorioController {
             @Parameter(description = "Fim do período, inclusivo; o dia inteiro entra (`aaaa-mm-dd`)")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return relatorioService.gerar(estudoId, de, ate, Autenticacao.idDe(jwt));
     }
 
@@ -124,6 +130,7 @@ public class RelatorioController {
             @Parameter(description = "Fim do período, inclusivo; o dia inteiro entra (`aaaa-mm-dd`)")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         RelatorioEstudoResponse relatorio = relatorioService.gerar(estudoId, de, ate, Autenticacao.idDe(jwt));
         return arquivo(exportadorCsv.nomeDoArquivo(Tipo.RECRUTAMENTO, relatorio), exportadorCsv.recrutamento(relatorio));
     }
@@ -160,6 +167,7 @@ public class RelatorioController {
             @Parameter(description = "Fim do período, inclusivo; o dia inteiro entra (`aaaa-mm-dd`)")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         RelatorioEstudoResponse relatorio = relatorioService.gerar(estudoId, de, ate, Autenticacao.idDe(jwt));
         return arquivo(exportadorCsv.nomeDoArquivo(Tipo.ACOMPANHAMENTO, relatorio),
                 exportadorCsv.acompanhamento(relatorio));

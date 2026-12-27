@@ -22,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -71,6 +72,7 @@ class MeEndpointTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, ?, id, DATE '2026-11-01', "
                 + "DATE '2027-05-01', 6, ? FROM usuarios WHERE email = 'pesquisador@clinicalstudy.test'",
                 estudo.toString(), titulo, objetivo, status);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         return estudo;
     }
 

@@ -27,11 +27,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.RelatorioEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.RelatorioEstudoResponse.CriterioDeInelegibilidade;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.RelatorioEstudoResponse.SituacoesDePedido;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.RelatorioEstudoResponse.TotaisDeVisitas;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.RelatorioEstudoResponse.VisitaDoRelatorio;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.RelatorioEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SolicitanteRetirada;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.StatusEstudo;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.TipoCriterio;
@@ -39,6 +39,7 @@ import UEPB.ESWII.ClinicalStudyPB.service.PainelService;
 import UEPB.ESWII.ClinicalStudyPB.service.RecursoNaoEncontradoException;
 import UEPB.ESWII.ClinicalStudyPB.service.RelatorioService;
 import UEPB.ESWII.ClinicalStudyPB.service.ValidacaoRegraException;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 
@@ -88,6 +89,7 @@ class RelatorioServiceTest {
                 + "limite_participantes, status) VALUES (CAST(? AS UUID), ?, 'Cenario T151', CAST(? AS UUID), ?, ?, ?, "
                 + "'EXECUCAO')", id.toString(), "Cenario T151 " + id, pesquisadorId.toString(),
                 Date.valueOf(HOJE.minusDays(60)), Date.valueOf(HOJE.plusDays(180)), limite);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, id);
         return id;
     }
 

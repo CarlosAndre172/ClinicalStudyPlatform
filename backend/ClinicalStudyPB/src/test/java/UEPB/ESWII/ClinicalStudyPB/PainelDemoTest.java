@@ -12,6 +12,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,14 +22,15 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.CandidatosDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.ParticipantesDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.PedidosDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.VisitasDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ResumoDoEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.service.PainelService;
 import UEPB.ESWII.ClinicalStudyPB.support.BancoDemo;
+import UEPB.ESWII.ClinicalStudyPB.support.ContaNoContexto;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -46,6 +49,17 @@ import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
         "spring.flyway.locations=classpath:db/migration,classpath:db/demo"})
 @AutoConfigureMockMvc
 class PainelDemoTest {
+
+    /** RF31 (T173): a visão geral é filtrada pelos estudos que a conta lê; o coordenador lê todos. */
+    @BeforeEach
+    void entrarComoCoordenador() {
+        ContaNoContexto.coordenador();
+    }
+
+    @AfterEach
+    void sairDaConta() {
+        ContaNoContexto.sair();
+    }
 
     private static final int REPETICOES = 10;
 

@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import UEPB.ESWII.ClinicalStudyPB.service.MinhasVisitasService;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 import jakarta.persistence.EntityManagerFactory;
 
@@ -84,6 +85,7 @@ class MinhasVisitasEndpointTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, 'Objetivo.', id, DATE '2026-11-01', "
                 + "DATE '2027-05-01', 6, 'EXECUCAO' FROM usuarios WHERE email = 'pesquisador@clinicalstudy.test'",
                 estudo.toString(), titulo);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         return estudo;
     }
 

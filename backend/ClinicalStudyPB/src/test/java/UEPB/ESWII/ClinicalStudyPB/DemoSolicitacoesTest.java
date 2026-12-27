@@ -307,6 +307,7 @@ class DemoSolicitacoesTest {
         jdbc.update("delete from visitas_planejadas where estudo_id = cast(? as uuid)", ESTUDO);
         jdbc.update("delete from criterios where estudo_id = cast(? as uuid)", ESTUDO);
         jdbc.update("delete from historico_status_estudo where estudo_id = cast(? as uuid)", ESTUDO);
+        jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", ESTUDO);
         jdbc.update("delete from estudos where id = cast(? as uuid)", ESTUDO);
         Map<String, Integer> semEstudo = banco.contagens();
 

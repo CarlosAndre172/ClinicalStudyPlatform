@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.DesfechoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaAgendadaResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.VisitaAgendadaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,7 +35,10 @@ public class VisitaAgendadaController {
 
     private final VisitaAgendadaService visitaService;
 
-    public VisitaAgendadaController(VisitaAgendadaService visitaService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public VisitaAgendadaController(VisitaAgendadaService visitaService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.visitaService = visitaService;
     }
 
@@ -42,6 +47,7 @@ public class VisitaAgendadaController {
     @Operation(summary = "Consultar uma visita agendada",
             description = "Devolve a visita com situação, dados do desfecho (se houver), janela de datas e auditoria. 404 se não existir.")
     public VisitaAgendadaResponse buscar(@PathVariable UUID visitaAgendadaId) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaAgendada(visitaAgendadaId), Operacao.LER);
         return visitaService.buscar(visitaAgendadaId);
     }
 
@@ -56,6 +62,7 @@ public class VisitaAgendadaController {
                     + "e a outra recebe 409. O autor é o usuário autenticado.")
     public VisitaAgendadaResponse registrarDesfecho(@PathVariable UUID visitaAgendadaId,
             @Valid @RequestBody DesfechoRequest dados, @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaAgendada(visitaAgendadaId), Operacao.ESCREVER_RECRUTAMENTO);
         return visitaService.registrarDesfecho(visitaAgendadaId, dados, Autenticacao.idDe(jwt));
     }
 }

@@ -19,10 +19,12 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ErroResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.RetiradaRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.RetiradaResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
-import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService;
 import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService.ComandoRetirada;
 import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService.ResultadoRetirada;
+import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -46,7 +48,10 @@ public class RetiradaController {
     private final RetiradaService retiradaService;
     private final Clock clock;
 
-    public RetiradaController(RetiradaService retiradaService, Clock clock) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public RetiradaController(RetiradaService retiradaService, Clock clock, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.retiradaService = retiradaService;
         this.clock = clock;
     }
@@ -75,6 +80,7 @@ public class RetiradaController {
     })
     public ResponseEntity<RetiradaResponse> registrar(@PathVariable UUID participacaoId,
             @Valid @RequestBody RetiradaRequest dados, @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.ESCREVER_RECRUTAMENTO);
         ResultadoRetirada resultado = retiradaService.registrar(participacaoId,
                 new ComandoRetirada(dados.motivo(), dados.solicitante(), dados.dataRetirada()),
                 Autenticacao.idDe(jwt));
@@ -106,6 +112,7 @@ public class RetiradaController {
                     content = @Content(schema = @Schema(implementation = ErroResponse.class)))
     })
     public RetiradaResponse buscar(@PathVariable UUID participacaoId) {
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.LER);
         ResultadoRetirada resultado = retiradaService.buscar(participacaoId);
         return RetiradaResponse.de(resultado.retirada(), resultado.visitasCanceladas(), clock.getZone());
     }

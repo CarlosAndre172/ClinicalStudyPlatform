@@ -24,6 +24,8 @@ import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaAgendadaResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaDoParticipanteResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaReagendamentoRequest;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaAgendada;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.AgendamentoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,7 +44,10 @@ public class AgendamentoController {
     private final AgendamentoService agendamentoService;
     private final Clock clock;
 
-    public AgendamentoController(AgendamentoService agendamentoService, Clock clock) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public AgendamentoController(AgendamentoService agendamentoService, Clock clock, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.agendamentoService = agendamentoService;
         this.clock = clock;
     }
@@ -64,6 +69,7 @@ public class AgendamentoController {
                     content = @Content(schema = @Schema(implementation = ErroResponse.class)))
     })
     public List<VisitaDoParticipanteResponse> visitasDoParticipante(@PathVariable UUID participacaoId) {
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.LER);
         return agendamentoService.visitasDoParticipante(participacaoId);
     }
 
@@ -87,6 +93,7 @@ public class AgendamentoController {
     })
     public ResponseEntity<VisitaAgendadaResponse> agendar(@PathVariable UUID participacaoId,
             @Valid @RequestBody VisitaAgendadaRequest dados, @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.ESCREVER_RECRUTAMENTO);
         VisitaAgendada criada = agendamentoService.agendar(participacaoId, dados.visitaPlanejadaId(),
                 dados.dataHora(), Autenticacao.idDe(jwt));
         URI localizacao = ServletUriComponentsBuilder.fromCurrentContextPath()
@@ -114,6 +121,7 @@ public class AgendamentoController {
     })
     public VisitaAgendadaResponse reagendar(@PathVariable UUID visitaAgendadaId,
             @Valid @RequestBody VisitaReagendamentoRequest dados, @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaAgendada(visitaAgendadaId), Operacao.ESCREVER_RECRUTAMENTO);
         return VisitaAgendadaResponse.de(
                 agendamentoService.reagendar(visitaAgendadaId, dados.dataHora(), Autenticacao.idDe(jwt)), clock);
     }

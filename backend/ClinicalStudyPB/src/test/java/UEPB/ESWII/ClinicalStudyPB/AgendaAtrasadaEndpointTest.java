@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.VisitasDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.service.PainelService;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -65,6 +66,7 @@ class AgendaAtrasadaEndpointTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, 'Testar a agenda.', id, DATE '2026-01-01', "
                 + "DATE '2030-12-31', 10, 'EXECUCAO' FROM usuarios WHERE email = ?", estudo.toString(),
                 "Agenda T146 " + estudo, TokenDeTeste.PESQUISADOR);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         LocalDateTime agora = LocalDateTime.now(clock);
         UUID ativo = participacao("ATIVO");
         UUID retirado = participacao("RETIRADO");

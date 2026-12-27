@@ -18,6 +18,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.EstudoRequest;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Estudo;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.service.EstudoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,7 +41,10 @@ public class EstudoController {
 
     private final EstudoService estudoService;
 
-    public EstudoController(EstudoService estudoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public EstudoController(EstudoService estudoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.estudoService = estudoService;
     }
 
@@ -65,6 +70,7 @@ public class EstudoController {
     public Estudo buscarPorId(
             @Parameter(description = "UUID do estudo clínico", example = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
             @PathVariable UUID id) {
+        autorizacao.exigir(id, Operacao.LER);
         return estudoService.buscarPorId(id);
     }
 
@@ -101,6 +107,7 @@ public class EstudoController {
             @Parameter(description = "UUID do estudo clínico a ser atualizado", example = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
             @PathVariable UUID id,
             @Valid @RequestBody EstudoRequest dados) {
+        autorizacao.exigir(id, Operacao.ESCREVER_PLANEJAMENTO);
         return estudoService.atualizar(id, dados);
     }
 
@@ -116,6 +123,7 @@ public class EstudoController {
     public ResponseEntity<Void> excluir(
             @Parameter(description = "UUID do estudo clínico a ser excluído", example = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
             @PathVariable UUID id) {
+        autorizacao.exigir(id, Operacao.ESCREVER_PLANEJAMENTO);
         estudoService.excluir(id);
         return ResponseEntity.noContent().build();
     }

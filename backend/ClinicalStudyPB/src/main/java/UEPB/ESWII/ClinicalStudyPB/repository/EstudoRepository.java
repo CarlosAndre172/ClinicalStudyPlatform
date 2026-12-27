@@ -1,5 +1,6 @@
 package UEPB.ESWII.ClinicalStudyPB.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,10 @@ public interface EstudoRepository extends JpaRepository<Estudo, UUID> {
     @Override
     @EntityGraph(attributePaths = "responsavel")
     Optional<Estudo> findById(UUID id);
+
+    /** Estudos de uma lista de ids, com o responsável (listagem filtrada por vínculo, T173). */
+    @EntityGraph(attributePaths = "responsavel")
+    List<Estudo> findByIdIn(Collection<UUID> ids);
 
     boolean existsByResponsavelId(UUID responsavelId);
 
@@ -61,4 +66,12 @@ public interface EstudoRepository extends JpaRepository<Estudo, UUID> {
             from Estudo e
             """)
     List<DadosDoPainel> listarDadosDoPainel();
+
+    /** Dados do painel só dos estudos informados (visão geral filtrada por vínculo, T173). */
+    @Query("""
+            select e.id as id, e.titulo as titulo, e.status as status, e.limiteParticipantes as limiteParticipantes
+            from Estudo e
+            where e.id in :ids
+            """)
+    List<DadosDoPainel> listarDadosDoPainel(@Param("ids") Collection<UUID> ids);
 }

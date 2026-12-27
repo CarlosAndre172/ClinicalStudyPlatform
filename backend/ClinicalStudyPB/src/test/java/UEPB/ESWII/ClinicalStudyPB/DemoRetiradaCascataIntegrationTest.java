@@ -29,6 +29,7 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -70,7 +71,8 @@ class DemoRetiradaCascataIntegrationTest {
                 "db/demo/R__demo_19_visitas_agendadas.sql",
                 "db/demo/R__demo_20_desfechos.sql",
                 "db/demo/R__demo_23_retiradas.sql",
-                "db/demo/R__demo_24_conta_participante.sql"}) {
+                "db/demo/R__demo_24_conta_participante.sql",
+                "db/demo/R__demo_33_papeis_por_estudo.sql"}) {
             ScriptUtils.executeSqlScript(conexao, new ClassPathResource(caminho));
         }
     }
@@ -149,6 +151,7 @@ class DemoRetiradaCascataIntegrationTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, 'Conferir equivalencia T105.', id, "
                 + "DATE '2026-01-01', DATE '2028-01-01', 1, 'EXECUCAO' FROM usuarios "
                 + "WHERE email = 'pesquisador@clinicalstudy.test'", estudo.toString(), "Estudo T105 " + estudo);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         jdbc.update("INSERT INTO visitas_planejadas (id, estudo_id, nome, dia_previsto, tolerancia, ordem) VALUES "
                 + "(CAST(? AS UUID), CAST(? AS UUID), 'Triagem', 0, 3, 1), "
                 + "(CAST(? AS UUID), CAST(? AS UUID), 'Retorno 30 dias', 30, 5, 2), "

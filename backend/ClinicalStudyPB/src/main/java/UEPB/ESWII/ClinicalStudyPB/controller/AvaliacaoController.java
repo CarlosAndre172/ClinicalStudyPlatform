@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.AvaliacaoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.AvaliacaoResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.AvaliacaoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,7 +32,10 @@ public class AvaliacaoController {
 
     private final AvaliacaoService avaliacaoService;
 
-    public AvaliacaoController(AvaliacaoService avaliacaoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public AvaliacaoController(AvaliacaoService avaliacaoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.avaliacaoService = avaliacaoService;
     }
 
@@ -38,6 +43,7 @@ public class AvaliacaoController {
     @PreAuthorize(Permissoes.LEITURA)
     @Operation(summary = "Histórico de avaliações do candidato", description = "Da mais recente (vigente) para a mais antiga.")
     public List<AvaliacaoResponse> historico(@PathVariable UUID candidatoId) {
+        autorizacao.exigir(autorizacao.estudoDoCandidato(candidatoId), Operacao.LER);
         return avaliacaoService.historico(candidatoId);
     }
 
@@ -48,6 +54,7 @@ public class AvaliacaoController {
             description = "Exige uma resposta para cada critério do estudo. Elegível = todos os critérios de inclusão determinantes atendidos e nenhum de exclusão satisfeito. A avaliação anterior vai para o histórico.")
     public AvaliacaoResponse avaliar(@PathVariable UUID candidatoId, @Valid @RequestBody AvaliacaoRequest dados,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDoCandidato(candidatoId), Operacao.ESCREVER_RECRUTAMENTO);
         return avaliacaoService.avaliar(candidatoId, dados, Autenticacao.idDe(jwt));
     }
 }

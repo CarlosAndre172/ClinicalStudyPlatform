@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import UEPB.ESWII.ClinicalStudyPB.service.HistoricoParticipanteService;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 import jakarta.persistence.EntityManagerFactory;
 
@@ -75,6 +76,7 @@ class HistoricoParticipanteEndpointTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, 'Testar o historico.', id, "
                 + "DATE '2026-11-01', DATE '2027-05-01', 6, ? FROM usuarios WHERE email = 'pesquisador@clinicalstudy.test'",
                 estudo.toString(), titulo, status);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         return estudo;
     }
 
