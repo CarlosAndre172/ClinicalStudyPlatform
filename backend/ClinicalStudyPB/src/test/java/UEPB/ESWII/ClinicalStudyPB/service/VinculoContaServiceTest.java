@@ -21,25 +21,35 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaParticipanteResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaVinculadaResponse;
+import UEPB.ESWII.ClinicalStudyPB.domain.enums.PapelVinculo;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Candidato;
+import UEPB.ESWII.ClinicalStudyPB.domain.model.Estudo;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Participacao;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Usuario;
+import UEPB.ESWII.ClinicalStudyPB.domain.model.VinculoEstudo;
 import UEPB.ESWII.ClinicalStudyPB.repository.CandidatoRepository;
+import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.ParticipacaoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
+import UEPB.ESWII.ClinicalStudyPB.repository.VinculoEstudoRepository;
 
 /**
  * T111 (RF17): regras do vínculo da conta do participante com repositórios simulados, uma violação por vez e a
  * <b>ordem</b> das verificações do RQ-T111-03. Fica no pacote do serviço para alcançar o método {@code participacaoAtiva}
  * (ponto único da regra "participação ativa", que só muda quando a retirada da T101 entrar).
+ *
+ * <p>T174 (RQ-T174-04): conta PESQUISADOR também é aceita, a unicidade é por estudo, a conta pesquisadora do estudo é
+ * recusada com {@code PAPEL_CONFLITANTE_NO_ESTUDO} e o vínculo PARTICIPANTE nasce junto.</p>
  */
 class VinculoContaServiceTest {
 
     private ParticipacaoRepository participacaoRepository;
     private UsuarioRepository usuarioRepository;
     private CandidatoRepository candidatoRepository;
+    private VinculoEstudoRepository vinculoEstudoRepository;
     private VinculoContaService service;
+    private Estudo estudo;
 
     private Participacao participacao;
     private Candidato candidato;
@@ -50,10 +60,16 @@ class VinculoContaServiceTest {
         participacaoRepository = mock(ParticipacaoRepository.class);
         usuarioRepository = mock(UsuarioRepository.class);
         candidatoRepository = mock(CandidatoRepository.class);
-        service = spy(new VinculoContaService(participacaoRepository, usuarioRepository, candidatoRepository));
+        vinculoEstudoRepository = mock(VinculoEstudoRepository.class);
+        EstudoRepository estudoRepository = mock(EstudoRepository.class);
+        service = spy(new VinculoContaService(participacaoRepository, usuarioRepository, candidatoRepository,
+                vinculoEstudoRepository, estudoRepository));
 
+        estudo = new Estudo();
+        estudo.setId(UUID.randomUUID());
         candidato = new Candidato();
         candidato.setId(UUID.randomUUID());
+        candidato.setEstudo(estudo);
         participacao = new Participacao();
         participacao.setId(UUID.randomUUID());
         participacao.setCandidato(candidato);
@@ -65,8 +81,11 @@ class VinculoContaServiceTest {
         conta.setAtivo(true);
 
         when(participacaoRepository.buscarComCandidato(participacao.getId())).thenReturn(Optional.of(participacao));
+        when(estudoRepository.getReferenceById(estudo.getId())).thenReturn(estudo);
         when(usuarioRepository.findById(conta.getId())).thenReturn(Optional.of(conta));
-        when(candidatoRepository.existsByUsuarioId(conta.getId())).thenReturn(false);
+        when(usuarioRepository.getReferenceById(conta.getId())).thenReturn(conta);
+        when(candidatoRepository.existsByUsuarioIdAndEstudoId(conta.getId(), estudo.getId())).thenReturn(false);
+        when(vinculoEstudoRepository.papelDe(conta.getId(), estudo.getId())).thenReturn(Optional.empty());
         when(candidatoRepository.vincularConta(candidato.getId(), conta)).thenReturn(1);
     }
 
@@ -78,6 +97,7 @@ class VinculoContaServiceTest {
         assertThatThrownBy(this::vincular).isInstanceOf(ConflitoRegraException.class)
                 .extracting("codigo").isEqualTo(codigo);
         verify(candidatoRepository, never()).vincularConta(any(), any());
+        verify(vinculoEstudoRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -158,9 +178,9 @@ class VinculoContaServiceTest {
     }
 
     @Test
-    @DisplayName("409 CONTA_JA_VINCULADA: a conta já pertence a outro participante")
+    @DisplayName("409 CONTA_JA_VINCULADA: a conta já pertence a outro participante do mesmo estudo")
     void contaJaVinculada() {
-        when(candidatoRepository.existsByUsuarioId(conta.getId())).thenReturn(true);
+        when(candidatoRepository.existsByUsuarioIdAndEstudoId(conta.getId(), estudo.getId())).thenReturn(true);
 
         esperaConflito("CONTA_JA_VINCULADA");
     }
@@ -219,7 +239,7 @@ class VinculoContaServiceTest {
     @DisplayName("Ordem 4: 'participação já tem conta' vem antes de 'conta já vinculada'")
     void ordemJaTemContaAntesDeContaVinculada() {
         candidato.setUsuario(new Usuario());
-        when(candidatoRepository.existsByUsuarioId(conta.getId())).thenReturn(true);
+        when(candidatoRepository.existsByUsuarioIdAndEstudoId(conta.getId(), estudo.getId())).thenReturn(true);
 
         esperaConflito("PARTICIPACAO_JA_TEM_CONTA");
     }
@@ -253,5 +273,83 @@ class VinculoContaServiceTest {
         when(usuarioRepository.listarContasDisponiveis()).thenReturn(lista);
 
         assertThat(service.contasDisponiveis()).isEqualTo(lista);
+    }
+
+    // ---- T174 (RQ-T174-04 e 05) ----
+
+    @Test
+    @DisplayName("T174 RQ-04: o vínculo cria o vínculo PARTICIPANTE da conta no estudo, com o coordenador como autor")
+    void vinculoCriaOVinculoParticipante() {
+        Usuario coordenador = new Usuario();
+        coordenador.setId(UUID.randomUUID());
+        when(usuarioRepository.getReferenceById(coordenador.getId())).thenReturn(coordenador);
+
+        service.vincular(participacao.getId(), conta.getId(), coordenador.getId());
+
+        var gravado = org.mockito.ArgumentCaptor.forClass(VinculoEstudo.class);
+        verify(vinculoEstudoRepository).saveAndFlush(gravado.capture());
+        assertThat(gravado.getValue().getUsuario()).isSameAs(conta);
+        assertThat(gravado.getValue().getEstudo()).isSameAs(estudo);
+        assertThat(gravado.getValue().getPapel()).isEqualTo(PapelVinculo.PARTICIPANTE);
+        assertThat(gravado.getValue().getCriadoPor()).isSameAs(coordenador);
+    }
+
+    @Test
+    @DisplayName("T174 RQ-04 (ajuste 4): conta de perfil PESQUISADOR pode ser participante de outro estudo")
+    void contaPesquisadoraAceita() {
+        conta.setPerfil(PerfilUsuario.PESQUISADOR);
+
+        assertThat(vincular().usuarioId()).isEqualTo(conta.getId());
+        verify(candidatoRepository).vincularConta(candidato.getId(), conta);
+    }
+
+    @Test
+    @DisplayName("T174 RQ-04: conta pesquisadora DESTE estudo dá 409 PAPEL_CONFLITANTE_NO_ESTUDO")
+    void contaPesquisadoraDoMesmoEstudo() {
+        conta.setPerfil(PerfilUsuario.PESQUISADOR);
+        when(vinculoEstudoRepository.papelDe(conta.getId(), estudo.getId()))
+                .thenReturn(Optional.of(PapelVinculo.PESQUISADOR));
+
+        esperaConflito("PAPEL_CONFLITANTE_NO_ESTUDO");
+    }
+
+    @Test
+    @DisplayName("T174 RQ-04: 'participação já tem conta' vem antes do papel conflitante")
+    void ordemJaTemContaAntesDoPapelConflitante() {
+        candidato.setUsuario(new Usuario());
+        when(vinculoEstudoRepository.papelDe(conta.getId(), estudo.getId()))
+                .thenReturn(Optional.of(PapelVinculo.PESQUISADOR));
+
+        esperaConflito("PARTICIPACAO_JA_TEM_CONTA");
+    }
+
+    @Test
+    @DisplayName("T174 RQ-04: conta que já participa de OUTRO estudo é aceita (unicidade por estudo)")
+    void contaDeOutroEstudoAceita() {
+        when(candidatoRepository.existsByUsuarioId(conta.getId())).thenReturn(true);
+
+        assertThat(vincular().usuarioId()).isEqualTo(conta.getId());
+    }
+
+    @Test
+    @DisplayName("T174 RQ-04: a corrida no INSERT do vínculo PARTICIPANTE vira 409 CONTA_JA_VINCULADA")
+    void corridaNoVinculoParticipante() {
+        when(vinculoEstudoRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uk"));
+
+        assertThatThrownBy(this::vincular).isInstanceOf(ConflitoRegraException.class)
+                .extracting("codigo").isEqualTo("CONTA_JA_VINCULADA");
+    }
+
+    @Test
+    @DisplayName("T174 RQ-05: contas disponíveis para a participação vêm filtradas pelo estudo dela; 404 sem participação")
+    void contasDisponiveisDoEstudo() {
+        List<ContaParticipanteResponse> lista = List.of(
+                new ContaParticipanteResponse(UUID.randomUUID(), "Bia", "bia@clinicalstudy.test"));
+        when(usuarioRepository.listarContasDisponiveisNoEstudo(estudo.getId())).thenReturn(lista);
+
+        assertThat(service.contasDisponiveis(participacao.getId())).isEqualTo(lista);
+        UUID outra = UUID.randomUUID();
+        when(participacaoRepository.buscarComCandidato(outra)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.contasDisponiveis(outra)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

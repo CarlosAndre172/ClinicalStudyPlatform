@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaParticipanteResponse;
@@ -44,13 +47,15 @@ public class ContaParticipanteController {
     @Operation(summary = "Vincula uma conta de participante a um participante do estudo",
             description = "Só o COORDENADOR. Relação um para um, sem desvincular. Verifica, nesta ordem: participação e conta "
                     + "existem (404 RECURSO_NAO_ENCONTRADO); participação ativa (409 PARTICIPANTE_RETIRADO); conta de perfil "
-                    + "PARTICIPANTE (409 CONTA_NAO_E_PARTICIPANTE); conta ativa (409 CONTA_INATIVA); participação ainda sem "
-                    + "conta (409 PARTICIPACAO_JA_TEM_CONTA); conta ainda sem participante (409 CONTA_JA_VINCULADA). Perfis: "
+                    + "PARTICIPANTE ou PESQUISADOR (409 CONTA_NAO_E_PARTICIPANTE); conta ativa (409 CONTA_INATIVA); "
+                    + "participação ainda sem conta (409 PARTICIPACAO_JA_TEM_CONTA); conta sem papel de pesquisador no "
+                    + "estudo (409 PAPEL_CONFLITANTE_NO_ESTUDO); conta sem outro participante no estudo (409 "
+                    + "CONTA_JA_VINCULADA). Cria o vínculo PARTICIPANTE da conta no estudo (RF31). Perfis: "
                     + "PESQUISADOR, ADMINISTRADOR e PARTICIPANTE recebem 403; sem token, 401.")
     public ContaVinculadaResponse vincular(@PathVariable UUID participacaoId,
-            @Valid @RequestBody VincularContaRequest corpo) {
+            @Valid @RequestBody VincularContaRequest corpo, @AuthenticationPrincipal Jwt jwt) {
         autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.ESCREVER_RECRUTAMENTO);
-        return vinculoService.vincular(participacaoId, corpo.usuarioId());
+        return vinculoService.vincular(participacaoId, corpo.usuarioId(), Autenticacao.idDe(jwt));
     }
 
     @GetMapping("/api/participacoes/{participacaoId}/conta")
@@ -66,9 +71,15 @@ public class ContaParticipanteController {
     @GetMapping("/api/contas-participante/disponiveis")
     @PreAuthorize(Permissoes.ESCRITA_RECRUTAMENTO)
     @Operation(summary = "Contas de participante disponíveis para vínculo",
-            description = "Só o COORDENADOR. Contas ativas, de perfil PARTICIPANTE e ainda não vinculadas a nenhum "
-                    + "participante, por nome. Devolve só id, nome e e-mail. Os demais perfis recebem 403.")
-    public List<ContaParticipanteResponse> disponiveis() {
-        return vinculoService.contasDisponiveis();
+            description = "Só o COORDENADOR. Sem parâmetro: contas ativas, de perfil PARTICIPANTE e ainda não vinculadas a "
+                    + "nenhum participante. Com participacaoId (RF31): contas ativas de perfil PARTICIPANTE ou PESQUISADOR "
+                    + "sem vínculo no estudo da participação. Por nome; só id, nome e e-mail. Os demais perfis recebem 403.")
+    public List<ContaParticipanteResponse> disponiveis(
+            @RequestParam(required = false) UUID participacaoId) {
+        if (participacaoId == null) {
+            return vinculoService.contasDisponiveis();
+        }
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.ESCREVER_RECRUTAMENTO);
+        return vinculoService.contasDisponiveis(participacaoId);
     }
 }

@@ -22,6 +22,7 @@ import { LoginPage } from '../pages/LoginPage'
 import { NaoEncontradoPage } from '../pages/NaoEncontradoPage'
 import { UsuarioFormPage } from '../pages/usuarios/UsuarioFormPage'
 import { UsuariosPage } from '../pages/usuarios/UsuariosPage'
+import { VinculosDoUsuario } from '../pages/usuarios/VinculosDoUsuario'
 import { perfisDaRota } from './navegacao'
 import { RequerAutenticacao, RequerPerfil } from './RotaProtegida'
 
@@ -48,6 +49,7 @@ export const rotas: RouteObject[] = [
           { index: true, element: <UsuariosPage /> },
           { path: 'novo', element: <UsuarioFormPage /> },
           { path: ':id', element: <UsuarioFormPage /> },
+          { path: ':id/vinculos', element: <VinculosDoUsuario /> },
         ],
       },
       {

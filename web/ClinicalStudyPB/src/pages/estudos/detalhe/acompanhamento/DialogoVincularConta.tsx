@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { converterErro } from '../../../../api/erros'
 import { contaParticipanteApi } from '../../../../api/contaParticipante'
 import type { ContaVinculadaResponse } from '../../../../api/tipos'
@@ -23,9 +23,8 @@ export const MENSAGEM_SEM_CONTAS =
 export function DialogoVincularConta({ participacaoId, participanteNome, aoFechar, aoVincular }: DialogoVincularContaProps) {
   const idTitulo = useId()
   const primeiraOpcao = useRef<HTMLInputElement>(null)
-  const { dados: contas, erro: erroDaLista, carregando, recarregar } = useCarregamento(
-    contaParticipanteApi.listarDisponiveis,
-  )
+  const carregarContas = useCallback(() => contaParticipanteApi.listarDisponiveis(participacaoId), [participacaoId])
+  const { dados: contas, erro: erroDaLista, carregando, recarregar } = useCarregamento(carregarContas)
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [falha, setFalha] = useState<string | null>(null)

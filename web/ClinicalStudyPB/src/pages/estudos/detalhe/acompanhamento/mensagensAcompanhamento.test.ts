@@ -62,6 +62,7 @@ describe('mensagemDeVinculo (T111, RQ-T111-11)', () => {
     ['CONTA_NAO_E_PARTICIPANTE', /não é de um participante/],
     ['PARTICIPACAO_JA_TEM_CONTA', /já tem uma conta vinculada/],
     ['PARTICIPANTE_RETIRADO', /foi retirado do estudo/],
+    ['PAPEL_CONFLITANTE_NO_ESTUDO', /pesquisadora deste estudo/],
   ])('traduz %s', (codigo, esperado) => {
     expect(mensagemDeVinculo(codigo, 'servidor')).toMatch(esperado)
   })

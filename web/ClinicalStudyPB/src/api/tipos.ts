@@ -1,6 +1,7 @@
 import type { components } from './schema'
 import type { components as componentsSprint3 } from './schema-sprint3'
 import type { components as componentsSprint4 } from './schema-sprint4'
+import type { components as componentsSprint5 } from './schema-sprint5'
 
 // Nomes curtos para os tipos gerados do contrato (docs/api/openapi-sprint2.yaml).
 // Nada aqui é escrito à mão: ao mudar o contrato, rode `npm run api:tipos`.
@@ -9,6 +10,8 @@ type Esquemas = components['schemas']
 type EsquemasSprint3 = componentsSprint3['schemas']
 // Sprint 4 (docs/api/openapi-sprint4.yaml)
 type EsquemasSprint4 = componentsSprint4['schemas']
+// Sprint 5 (docs/api/openapi-sprint5.yaml)
+type EsquemasSprint5 = componentsSprint5['schemas']
 
 export type TipoCriterio = Esquemas['TipoCriterio']
 export type CategoriaAcao = Esquemas['CategoriaAcao']
@@ -162,3 +165,8 @@ export const rotulosSituacaoSolicitacao: Record<SituacaoSolicitacao, string> = {
   ATENDIDA: 'Atendida',
   RECUSADA: 'Recusada',
 }
+
+// RF31 (T174): vínculos por estudo
+export type PapelVinculo = EsquemasSprint5['PapelVinculo']
+export type VinculoRequest = EsquemasSprint5['VinculoRequest']
+export type VinculoResponse = EsquemasSprint5['VinculoResponse']

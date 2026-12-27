@@ -111,6 +111,7 @@ Na prática, a camada 1 já barra a maior parte das combinações de 403 (por ex
 | `POST /api/estudos/{estudoId}/participantes` | caminho |
 | `PUT /api/candidatos/{id}`, `POST /api/candidatos/{candidatoId}/avaliacoes`, `.../consentimento` | `estudoDoCandidato` |
 | `POST /api/participacoes/{participacaoId}/visitas-agendadas`, `PUT .../conta`, `POST .../retirada` | `estudoDaParticipacao` |
+| `GET /api/contas-participante/disponiveis?participacaoId=` (T174; sem o parâmetro, só a camada 1) | `estudoDaParticipacao` |
 | `PUT /api/visitas-agendadas/{visitaAgendadaId}`, `POST .../desfecho` | `estudoDaVisitaAgendada` |
 | `POST /api/solicitacoes/{solicitacaoId}/atendimento`, `.../recusa`, `.../retirada` | `estudoDaSolicitacao` |
 | PBI-41 (T229): `POST/DELETE /api/estudos/{estudoId}/lista-espera...`, `POST .../incluir-proximo` | caminho |

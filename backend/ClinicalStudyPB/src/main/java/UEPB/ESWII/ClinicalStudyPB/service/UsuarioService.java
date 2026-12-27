@@ -15,6 +15,7 @@ import UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Usuario;
 import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
+import UEPB.ESWII.ClinicalStudyPB.repository.VinculoEstudoRepository;
 
 @Service
 @Transactional
@@ -25,9 +26,11 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final EstudoRepository estudoRepository;
     private final PasswordEncoder passwordEncoder;
+    private final VinculoEstudoRepository vinculoRepository;
 
     public UsuarioService(UsuarioRepository usuarioRepository, EstudoRepository estudoRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, VinculoEstudoRepository vinculoRepository) {
+        this.vinculoRepository = vinculoRepository;
         this.usuarioRepository = usuarioRepository;
         this.estudoRepository = estudoRepository;
         this.passwordEncoder = passwordEncoder;
@@ -115,6 +118,11 @@ public class UsuarioService {
         // A FK estudos.responsavel_id é ON DELETE RESTRICT; sem esta checagem a API responderia 500
         if (estudoRepository.existsByResponsavelId(id)) {
             throw new RegraNegocioException("Não é possível excluir: o usuário é responsável por estudos. Desative a conta");
+        }
+        // RF31 (T174): os vínculos por estudo também são ON DELETE RESTRICT (conta e autor do vínculo)
+        if (vinculoRepository.existsByUsuarioId(id) || vinculoRepository.existsByCriadoPorId(id)) {
+            throw new RegraNegocioException(
+                    "Não é possível excluir: a conta tem ou criou vínculos com estudos. Desative a conta");
         }
         usuarioRepository.delete(usuario);
     }

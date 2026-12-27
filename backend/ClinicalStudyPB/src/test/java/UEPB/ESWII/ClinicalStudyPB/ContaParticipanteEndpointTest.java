@@ -276,7 +276,7 @@ class ContaParticipanteEndpointTest {
     @DisplayName("Ordem das verificações: conta de outro perfil e inativa ao mesmo tempo devolve CONTA_NAO_E_PARTICIPANTE")
     void ordemPerfilAntesDeInativa() throws Exception {
         UUID participacao = criarParticipacao(criarEstudo(), null, "T111-13");
-        UUID conta = criarConta("Pesquisador Inativo", "PESQUISADOR", false);
+        UUID conta = criarConta("Coordenador Inativo", "COORDENADOR", false);
 
         enviar(mvc, "PUT", urlConta(participacao), coordenador, corpo(conta))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("CONTA_NAO_E_PARTICIPANTE"));

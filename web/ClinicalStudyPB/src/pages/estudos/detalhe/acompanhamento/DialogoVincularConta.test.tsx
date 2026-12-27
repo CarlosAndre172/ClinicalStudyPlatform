@@ -48,6 +48,8 @@ describe('DialogoVincularConta (T111, RQ-T111-09 a 12)', () => {
     expect(screen.getByRole('dialog', { name: 'Vincular conta do participante' })).toHaveTextContent('CAND-001')
     expect(screen.getByText('(bruno@clinicalstudy.test)')).toBeInTheDocument()
     expect(botaoVincular()).toBeDisabled()
+    // RF31 (T174): as contas vêm filtradas pelo estudo da participação
+    expect(listarDisponiveis).toHaveBeenCalledWith('p-1')
   })
 
   it('lista vazia mostra o texto do guia e não deixa vincular', async () => {
