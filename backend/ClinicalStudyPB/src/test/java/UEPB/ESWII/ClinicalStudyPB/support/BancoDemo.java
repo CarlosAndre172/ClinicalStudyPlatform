@@ -37,6 +37,11 @@ public final class BancoDemo implements AutoCloseable {
     public static final String ESTUDO_SOLICITACOES = "d7300000-0000-4000-8000-000000002601";
     public static final String CONTA_SOLICITANTE = "demo.solicitante@clinicalstudy.test";
 
+    /** RF31 (T177): "Demo - Papéis por estudo A" e "B" e a conta de dois papéis do {@code R__demo_33}. */
+    public static final String ESTUDO_PAPEIS_A = "d8500000-0000-4000-8000-000000003301";
+    public static final String ESTUDO_PAPEIS_B = "d8500000-0000-4000-8000-000000003302";
+    public static final String CONTA_DOIS_PAPEIS = "demo.doispapeis@clinicalstudy.test";
+
     public static final String[] TABELAS = {"usuarios", "estudos", "criterios", "visitas_planejadas", "acoes",
             "candidatos", "avaliacoes_elegibilidade", "respostas_avaliacao", "consentimentos", "participacoes",
             "retiradas_participacao", "historico_status_estudo", "visitas_agendadas", "resultados_atividade",
@@ -103,8 +108,8 @@ public final class BancoDemo implements AutoCloseable {
         String candidatos = "(select id from candidatos where estudo_id in (" + lista + "))";
         String participacoes = "(select id from participacoes where estudo_id in (" + lista + "))";
         return " where " + switch (tabela) {
-            // as contas da Sprint 4 (e só elas) ficam de fora do escopo da Sprint 3
-            case "usuarios" -> "email <> '" + CONTA_SOLICITANTE + "'";
+            // as contas das Sprints 4 e 5 (e só elas) ficam de fora do escopo da Sprint 3
+            case "usuarios" -> "email NOT IN ('" + CONTA_SOLICITANTE + "', '" + CONTA_DOIS_PAPEIS + "')";
             case "estudos" -> "id in (" + lista + ")";
             case "acoes" -> "visita_id in (select id from visitas_planejadas where estudo_id in (" + lista + "))";
             case "avaliacoes_elegibilidade", "consentimentos" -> "candidato_id in " + candidatos;

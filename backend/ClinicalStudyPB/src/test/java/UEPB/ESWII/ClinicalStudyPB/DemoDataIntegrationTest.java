@@ -71,7 +71,8 @@ class DemoDataIntegrationTest {
         JdbcTemplate jdbc = new JdbcTemplate(banco);
 
         assertThat(flyway.info().applied()).anyMatch(info -> info.getVersion() == null);
-        assertThat(jdbc.queryForList("select perfil from usuarios where email like 'demo.%' and email <> '" + BancoDemo.CONTA_SOLICITANTE + "' order by perfil", String.class))
+        assertThat(jdbc.queryForList("select perfil from usuarios where email like 'demo.%' and email <> '" + BancoDemo.CONTA_SOLICITANTE
+                + "' and email <> '" + BancoDemo.CONTA_DOIS_PAPEIS + "' order by perfil", String.class))
                 .containsExactly("ADMINISTRADOR", "COORDENADOR", "PARTICIPANTE", "PESQUISADOR");
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
         assertThat(jdbc.queryForList("select senha from usuarios where email like 'demo.%'", String.class))

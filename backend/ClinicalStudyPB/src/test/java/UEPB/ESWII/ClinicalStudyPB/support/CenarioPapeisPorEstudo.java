@@ -40,7 +40,7 @@ public final class CenarioPapeisPorEstudo {
     public static final String SENHA = "senha-isolamento-t176";
 
     /** Todos os dados de demonstração, na ordem do Flyway (a mesma do perfil demo). */
-    private static final List<String> SCRIPTS = List.of("R__dados_demonstracao.sql",
+    public static final List<String> SCRIPTS = List.of("R__dados_demonstracao.sql",
             "R__demo_19_visitas_agendadas.sql", "R__demo_20_desfechos.sql", "R__demo_21_resultados.sql",
             "R__demo_22_historico.sql", "R__demo_23_retiradas.sql", "R__demo_24_conta_participante.sql",
             "R__demo_26_solicitacoes.sql", "R__demo_28_pedidos_retirada.sql", "R__demo_29_release2_consolidada.sql",
@@ -77,11 +77,16 @@ public final class CenarioPapeisPorEstudo {
         }
     }
 
-    public static Cenario montar(JdbcTemplate jdbc, DataSource dataSource) {
+    /** Carrega os dados de demonstração na conexão da transação do teste (desfeitos no fim dela). */
+    public static void carregarDemo(DataSource dataSource) {
         Connection conexao = DataSourceUtils.getConnection(dataSource);
         for (String script : SCRIPTS) {
             ScriptUtils.executeSqlScript(conexao, new ClassPathResource("db/demo/" + script));
         }
+    }
+
+    public static Cenario montar(JdbcTemplate jdbc, DataSource dataSource) {
+        carregarDemo(dataSource);
         UUID p = conta(jdbc, TokenDeTeste.DOIS_PAPEIS, "Pessoa de dois papeis T176 (Ficticia)");
         UUID r = conta(jdbc, EMAIL_R, "Pesquisador so do B T176 (Ficticio)");
         jdbc.update("UPDATE candidatos SET usuario_id = CAST(? AS UUID) WHERE id = (SELECT candidato_id FROM "
