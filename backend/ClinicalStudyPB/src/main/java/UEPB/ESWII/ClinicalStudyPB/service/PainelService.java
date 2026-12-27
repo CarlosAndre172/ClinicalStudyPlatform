@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -16,24 +17,25 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.CandidatosDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.ParticipantesDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.PedidosDoPainel;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.VisitasDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ResumoDoEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoCandidato;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoParticipacao;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoSolicitacao;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.TipoSolicitacao;
 import UEPB.ESWII.ClinicalStudyPB.repository.CandidatoRepository;
-import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository.DadosDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.ParticipacaoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.SolicitacaoParticipanteRepository;
-import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository.ContagemDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaPlanejadaRepository;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
 
 /**
  * Serviço de leitura do painel do estudo e da visão geral dos estudos (RF21, T144). As definições de cada número estão
@@ -65,10 +67,11 @@ public class PainelService {
     private final VisitaAgendadaRepository visitasAgendadas;
     private final SolicitacaoParticipanteRepository solicitacoes;
     private final Clock clock;
+    private final AutorizacaoPorEstudo autorizacao;
 
     public PainelService(EstudoRepository estudos, CandidatoRepository candidatos, ParticipacaoRepository participacoes,
             VisitaPlanejadaRepository visitasPlanejadas, VisitaAgendadaRepository visitasAgendadas,
-            SolicitacaoParticipanteRepository solicitacoes, Clock clock) {
+            SolicitacaoParticipanteRepository solicitacoes, Clock clock, AutorizacaoPorEstudo autorizacao) {
         this.estudos = estudos;
         this.candidatos = candidatos;
         this.participacoes = participacoes;
@@ -76,6 +79,7 @@ public class PainelService {
         this.visitasAgendadas = visitasAgendadas;
         this.solicitacoes = solicitacoes;
         this.clock = clock;
+        this.autorizacao = autorizacao;
     }
 
     /** O "agora" do painel: hora local do centro, no fuso do {@link Clock} da aplicação. */
@@ -118,7 +122,12 @@ public class PainelService {
 
     /** Visão geral calculada para o instante {@code agora} (4 consultas, qualquer que seja o número de estudos). */
     public List<ResumoDoEstudoResponse> resumoDosEstudos(LocalDateTime agora) {
-        List<DadosDoPainel> todos = estudos.listarDadosDoPainel();
+        // RF31 (T173): só os estudos que a conta lê; null = coordenador, que lê todos
+        Set<UUID> legiveis = autorizacao.estudosLegiveis();
+        if (legiveis != null && legiveis.isEmpty()) {
+            return List.of();
+        }
+        List<DadosDoPainel> todos = legiveis == null ? estudos.listarDadosDoPainel() : estudos.listarDadosDoPainel(legiveis);
         if (todos.isEmpty()) {
             return List.of();
         }

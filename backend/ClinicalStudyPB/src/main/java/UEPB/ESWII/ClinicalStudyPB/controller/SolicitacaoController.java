@@ -26,6 +26,8 @@ import UEPB.ESWII.ClinicalStudyPB.controller.dto.RetiradaResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.SolicitacaoResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoSolicitacao;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.TipoSolicitacao;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.AtendimentoSolicitacaoService;
 import UEPB.ESWII.ClinicalStudyPB.service.RetiradaService.ResultadoRetirada;
@@ -55,8 +57,11 @@ public class SolicitacaoController {
     private final AtendimentoSolicitacaoService atendimentoService;
     private final Clock clock;
 
+    private final AutorizacaoPorEstudo autorizacao;
+
     public SolicitacaoController(SolicitacaoConsultaService consultaService,
-            AtendimentoSolicitacaoService atendimentoService, Clock clock) {
+            AtendimentoSolicitacaoService atendimentoService, Clock clock, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.consultaService = consultaService;
         this.atendimentoService = atendimentoService;
         this.clock = clock;
@@ -93,6 +98,7 @@ public class SolicitacaoController {
             @RequestParam(defaultValue = "0") int pagina,
             @Parameter(description = "Itens por página (1 a 100)", example = "20")
             @RequestParam(defaultValue = "20") int tamanho) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return consultaService.listar(estudoId, tipo, situacao, pagina, tamanho);
     }
 
@@ -114,6 +120,7 @@ public class SolicitacaoController {
     })
     public ContagemPendentesResponse pendentes(
             @Parameter(description = "UUID do estudo") @PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return consultaService.contarPendentes(estudoId);
     }
 
@@ -145,6 +152,7 @@ public class SolicitacaoController {
             @Parameter(description = "UUID da solicitação do participante") @PathVariable UUID solicitacaoId,
             @Valid @RequestBody AtendimentoRequest corpo,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaSolicitacao(solicitacaoId), Operacao.ESCREVER_RECRUTAMENTO);
         return SolicitacaoResponse.de(
                 atendimentoService.atender(solicitacaoId, corpo.dataHora(), Autenticacao.idDe(jwt)), clock);
     }
@@ -175,6 +183,7 @@ public class SolicitacaoController {
             @Parameter(description = "UUID da solicitação do participante") @PathVariable UUID solicitacaoId,
             @Valid @RequestBody RecusaRequest corpo,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaSolicitacao(solicitacaoId), Operacao.ESCREVER_RECRUTAMENTO);
         return SolicitacaoResponse.de(
                 atendimentoService.recusar(solicitacaoId, corpo.resposta(), Autenticacao.idDe(jwt)), clock);
     }
@@ -212,6 +221,7 @@ public class SolicitacaoController {
             @Parameter(description = "UUID da solicitação do participante") @PathVariable UUID solicitacaoId,
             @Valid @RequestBody EfetivacaoRetiradaRequest corpo,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaSolicitacao(solicitacaoId), Operacao.ESCREVER_RECRUTAMENTO);
         ResultadoRetirada resultado = atendimentoService.efetivarRetirada(
                 solicitacaoId, corpo.motivo(), corpo.dataRetirada(), Autenticacao.idDe(jwt));
         URI localizacao = ServletUriComponentsBuilder.fromCurrentContextPath()

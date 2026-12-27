@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -61,6 +62,7 @@ class RelatorioPainelConsistenciaTest {
                 + "limite_participantes, status) VALUES (CAST(? AS UUID), ?, 'Consistencia T155', CAST(? AS UUID), ?, ?, "
                 + "8, 'EXECUCAO')", estudoId.toString(), "Consistencia T155 " + estudoId, pesquisadorId.toString(),
                 Date.valueOf(hoje.minusDays(60)), Date.valueOf(hoje.plusDays(180)));
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudoId);
         UUID triagem = prevista("Triagem", 0, 1);
         UUID retornoA = prevista("Retorno A", 10, 2);
         UUID retornoB = prevista("Retorno B", 30, 3);

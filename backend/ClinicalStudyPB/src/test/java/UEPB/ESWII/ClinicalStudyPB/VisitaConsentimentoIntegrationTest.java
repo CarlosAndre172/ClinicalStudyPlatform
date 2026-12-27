@@ -27,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,13 +37,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jayway.jsonpath.JsonPath;
 
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoRequest;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.CriterioRequest;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaRequest;
+import UEPB.ESWII.ClinicalStudyPB.domain.enums.CategoriaAcao;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoCandidato;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.StatusEstudo;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.TipoCriterio;
-import UEPB.ESWII.ClinicalStudyPB.domain.enums.CategoriaAcao;
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.CriterioRequest;
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoRequest;
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaRequest;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Candidato;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Estudo;
 import UEPB.ESWII.ClinicalStudyPB.repository.AcaoRepository;
@@ -50,11 +51,12 @@ import UEPB.ESWII.ClinicalStudyPB.repository.CandidatoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.ConsentimentoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
-import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
-import UEPB.ESWII.ClinicalStudyPB.service.CriterioService;
-import UEPB.ESWII.ClinicalStudyPB.service.VisitaService;
-import UEPB.ESWII.ClinicalStudyPB.service.EstudoTransicaoService;
 import UEPB.ESWII.ClinicalStudyPB.service.ConflitoRegraException;
+import UEPB.ESWII.ClinicalStudyPB.service.CriterioService;
+import UEPB.ESWII.ClinicalStudyPB.service.EstudoTransicaoService;
+import UEPB.ESWII.ClinicalStudyPB.service.VisitaService;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
+import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /** Verifica os fluxos de edição da T48 e o contrato funcional do consentimento da T57. */
 @SpringBootTest(properties = "app.consentimento.versao-termo=TCLE-SIMULADO teste")
@@ -64,6 +66,7 @@ class VisitaConsentimentoIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private EstudoRepository estudoRepository;
+    @Autowired private JdbcTemplate jdbc;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private CandidatoRepository candidatoRepository;
     @Autowired private AcaoRepository acaoRepository;
@@ -244,6 +247,7 @@ class VisitaConsentimentoIntegrationTest {
         } finally {
             executor.shutdownNow();
             assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", (estudo.getId()).toString());
             estudoRepository.deleteById(estudo.getId());
         }
     }
@@ -288,6 +292,7 @@ class VisitaConsentimentoIntegrationTest {
         } finally {
             executor.shutdownNow();
             assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", (estudo.getId()).toString());
             estudoRepository.deleteById(estudo.getId());
         }
     }
@@ -335,6 +340,7 @@ class VisitaConsentimentoIntegrationTest {
             assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
             consentimentoRepository.findByCandidatoId(candidato.getId()).ifPresent(consentimentoRepository::delete);
             candidatoRepository.deleteById(candidato.getId());
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", (estudoId).toString());
             estudoRepository.deleteById(estudoId);
         }
     }
@@ -376,6 +382,7 @@ class VisitaConsentimentoIntegrationTest {
             assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
             consentimentoRepository.findByCandidatoId(candidato.getId()).ifPresent(consentimentoRepository::delete);
             candidatoRepository.deleteById(candidato.getId());
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", (estudoId).toString());
             estudoRepository.deleteById(estudoId);
         }
     }
@@ -387,7 +394,10 @@ class VisitaConsentimentoIntegrationTest {
         estudo.setResponsavel(usuarioRepository.findByEmail(TokenDeTeste.PESQUISADOR).orElseThrow());
         estudo.setLimiteParticipantes(10);
         estudo.setStatus(status);
-        return estudoRepository.saveAndFlush(estudo);
+        Estudo salvo = estudoRepository.saveAndFlush(estudo);
+        // RF31 (T173): como o POST /api/estudos, o responsável ganha o vínculo PESQUISADOR
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, salvo.getId());
+        return salvo;
     }
 
     private Candidato candidato(StatusEstudo status, SituacaoCandidato situacao) {

@@ -63,6 +63,8 @@ class AgendamentoEndpointTest {
         Connection conexao = DataSourceUtils.getConnection(dataSource);
         ScriptUtils.executeSqlScript(conexao, new ClassPathResource("db/demo/R__dados_demonstracao.sql"));
         ScriptUtils.executeSqlScript(conexao, new ClassPathResource("db/demo/R__demo_19_visitas_agendadas.sql"));
+        // RF31 (T173): vínculos por estudo dos dados de demonstração (o pesquisador do seed lê o estudo demo)
+        ScriptUtils.executeSqlScript(conexao, new ClassPathResource("db/demo/R__demo_33_papeis_por_estudo.sql"));
         coordenador = TokenDeTeste.bearer(mvc, TokenDeTeste.COORDENADOR);
         pesquisador = TokenDeTeste.bearer(mvc, TokenDeTeste.PESQUISADOR);
         administrador = TokenDeTeste.bearer(mvc, TokenDeTeste.ADMIN);

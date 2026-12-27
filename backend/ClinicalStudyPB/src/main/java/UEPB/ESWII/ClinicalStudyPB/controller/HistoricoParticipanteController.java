@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.HistoricoParticipanteResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.HistoricoParticipanteService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,7 +28,10 @@ public class HistoricoParticipanteController {
 
     private final HistoricoParticipanteService historicoService;
 
-    public HistoricoParticipanteController(HistoricoParticipanteService historicoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public HistoricoParticipanteController(HistoricoParticipanteService historicoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.historicoService = historicoService;
     }
 
@@ -40,6 +45,7 @@ public class HistoricoParticipanteController {
                     + "em qualquer estado. Perfis: PESQUISADOR e COORDENADOR leem; ADMINISTRADOR e PARTICIPANTE recebem 403; "
                     + "participação inexistente devolve 404 (RECURSO_NAO_ENCONTRADO).")
     public HistoricoParticipanteResponse historico(@PathVariable UUID participacaoId) {
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.LER);
         return historicoService.historico(participacaoId);
     }
 }

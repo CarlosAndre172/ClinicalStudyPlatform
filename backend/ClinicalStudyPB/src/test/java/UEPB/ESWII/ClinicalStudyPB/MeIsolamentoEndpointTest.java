@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -77,6 +78,7 @@ class MeIsolamentoEndpointTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, 'Objetivo do estudo.', id, "
                 + "DATE '2026-11-01', DATE '2027-05-01', 6, 'EXECUCAO' FROM usuarios "
                 + "WHERE email = 'pesquisador@clinicalstudy.test'", estudo.toString(), titulo);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         return estudo;
     }
 

@@ -112,6 +112,11 @@ public class AutorizacaoPorEstudo {
         return usuarioId != null && vinculos.existsByUsuarioIdAndPapel(usuarioId, PapelVinculo.PARTICIPANTE);
     }
 
+    /** Id da conta autenticada ({@code sub} do token), ou {@code null} fora de uma requisição autenticada. */
+    public UUID contaAtual() {
+        return usuarioId(SecurityContextHolder.getContext().getAuthentication());
+    }
+
     // Estudo de cada filho (RQ-T172-04): uma consulta de projeção cada; filho inexistente dá 404.
 
     public UUID estudoDaParticipacao(UUID participacaoId) {

@@ -80,6 +80,7 @@ class ParticipacaoConcorrenciaTest {
             jdbc.update("DELETE FROM visitas_planejadas WHERE estudo_id = CAST(? AS UUID)", estudo);
             jdbc.update("DELETE FROM criterios WHERE estudo_id = CAST(? AS UUID)", estudo);
             jdbc.update("DELETE FROM historico_status_estudo WHERE estudo_id = CAST(? AS UUID)", estudo);
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", estudo);
             jdbc.update("DELETE FROM estudos WHERE id = CAST(? AS UUID)", estudo);
         }
         estudosCriados.clear();

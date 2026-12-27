@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.InclusaoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ParticipacaoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VagasResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.ParticipacaoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,7 +33,10 @@ public class ParticipacaoController {
 
     private final ParticipacaoService participacaoService;
 
-    public ParticipacaoController(ParticipacaoService participacaoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public ParticipacaoController(ParticipacaoService participacaoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.participacaoService = participacaoService;
     }
 
@@ -39,6 +44,7 @@ public class ParticipacaoController {
     @PreAuthorize(Permissoes.LEITURA)
     @Operation(summary = "Listar participantes incluídos")
     public List<ParticipacaoResponse> listar(@PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return participacaoService.listar(estudoId);
     }
 
@@ -46,6 +52,7 @@ public class ParticipacaoController {
     @PreAuthorize(Permissoes.LEITURA)
     @Operation(summary = "Resumo de vagas", description = "Incluídos, limite e vagas restantes.")
     public VagasResponse vagas(@PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return participacaoService.vagas(estudoId);
     }
 
@@ -56,6 +63,7 @@ public class ParticipacaoController {
             description = "Exige estudo em recrutamento, candidato do estudo ainda não incluído, avaliação vigente aprovada, consentimento registrado e vaga disponível. Cada falha devolve 409 com um código próprio (CANDIDATO_NAO_ELEGIVEL, CONSENTIMENTO_AUSENTE, VAGAS_ESGOTADAS...).")
     public ParticipacaoResponse incluir(@PathVariable UUID estudoId, @Valid @RequestBody InclusaoRequest dados,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_RECRUTAMENTO);
         return participacaoService.incluir(estudoId, dados.candidatoId(), Autenticacao.idDe(jwt));
     }
 }

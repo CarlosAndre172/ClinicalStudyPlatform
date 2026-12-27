@@ -19,6 +19,8 @@ import UEPB.ESWII.ClinicalStudyPB.controller.dto.CandidatoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.CandidatoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PaginaResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoCandidato;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.CandidatoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,7 +34,10 @@ public class CandidatoController {
 
     private final CandidatoService candidatoService;
 
-    public CandidatoController(CandidatoService candidatoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public CandidatoController(CandidatoService candidatoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.candidatoService = candidatoService;
     }
 
@@ -44,6 +49,7 @@ public class CandidatoController {
             @RequestParam(required = false) SituacaoCandidato situacao,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamanho) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return candidatoService.listar(estudoId, situacao, pagina, tamanho);
     }
 
@@ -53,6 +59,7 @@ public class CandidatoController {
             description = "Só com o estudo em recrutamento. O código (CAND-001...) é gerado pelo sistema; nome e data de nascimento não podem repetir no estudo (409).")
     public ResponseEntity<CandidatoResponse> criar(@PathVariable UUID estudoId,
             @Valid @RequestBody CandidatoRequest dados) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_RECRUTAMENTO);
         CandidatoResponse criado = candidatoService.criar(estudoId, dados);
         URI localizacao = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/api/candidatos/{id}").buildAndExpand(criado.id()).toUri();
@@ -64,6 +71,7 @@ public class CandidatoController {
     @Operation(summary = "Detalhe do candidato",
             description = "Inclui o resumo da avaliação vigente e do consentimento.")
     public CandidatoResponse buscar(@PathVariable UUID id) {
+        autorizacao.exigir(autorizacao.estudoDoCandidato(id), Operacao.LER);
         return candidatoService.buscar(id);
     }
 
@@ -71,6 +79,7 @@ public class CandidatoController {
     @PreAuthorize(Permissoes.ESCRITA_RECRUTAMENTO)
     @Operation(summary = "Atualizar candidato", description = "Permitido até a inclusão.")
     public CandidatoResponse atualizar(@PathVariable UUID id, @Valid @RequestBody CandidatoRequest dados) {
+        autorizacao.exigir(autorizacao.estudoDoCandidato(id), Operacao.ESCREVER_RECRUTAMENTO);
         return candidatoService.atualizar(id, dados);
     }
 }

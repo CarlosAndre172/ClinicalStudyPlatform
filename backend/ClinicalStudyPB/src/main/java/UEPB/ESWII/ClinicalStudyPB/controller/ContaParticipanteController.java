@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaParticipanteResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaVinculadaResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VincularContaRequest;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.VinculoContaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,7 +32,10 @@ public class ContaParticipanteController {
 
     private final VinculoContaService vinculoService;
 
-    public ContaParticipanteController(VinculoContaService vinculoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public ContaParticipanteController(VinculoContaService vinculoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.vinculoService = vinculoService;
     }
 
@@ -44,6 +49,7 @@ public class ContaParticipanteController {
                     + "PESQUISADOR, ADMINISTRADOR e PARTICIPANTE recebem 403; sem token, 401.")
     public ContaVinculadaResponse vincular(@PathVariable UUID participacaoId,
             @Valid @RequestBody VincularContaRequest corpo) {
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.ESCREVER_RECRUTAMENTO);
         return vinculoService.vincular(participacaoId, corpo.usuarioId());
     }
 
@@ -53,6 +59,7 @@ public class ContaParticipanteController {
             description = "PESQUISADOR e COORDENADOR leem. Devolve 404 (RECURSO_NAO_ENCONTRADO) se a participação não existe "
                     + "ou não tem conta vinculada. Nunca devolve senha nem hash. ADMINISTRADOR e PARTICIPANTE recebem 403.")
     public ContaVinculadaResponse consultar(@PathVariable UUID participacaoId) {
+        autorizacao.exigir(autorizacao.estudoDaParticipacao(participacaoId), Operacao.LER);
         return vinculoService.consultar(participacaoId);
     }
 

@@ -18,6 +18,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.CriterioRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.CriterioResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.CriterioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,7 +37,10 @@ public class CriterioController {
 
     private final CriterioService criterioService;
 
-    public CriterioController(CriterioService criterioService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public CriterioController(CriterioService criterioService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.criterioService = criterioService;
     }
 
@@ -43,6 +48,7 @@ public class CriterioController {
     @PreAuthorize(Permissoes.LEITURA)
     @Operation(summary = "Listar os critérios do estudo", description = "Critérios de inclusão e de exclusão, ordenados por título.")
     public List<CriterioResponse> listar(@PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return criterioService.listar(estudoId);
     }
 
@@ -57,6 +63,7 @@ public class CriterioController {
                     content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))
     })
     public ResponseEntity<CriterioResponse> criar(@PathVariable UUID estudoId, @Valid @RequestBody CriterioRequest dados) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         CriterioResponse criado = criterioService.criar(estudoId, dados);
         URI localizacao = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(criado.id()).toUri();
@@ -68,6 +75,7 @@ public class CriterioController {
     @Operation(summary = "Atualizar critério", description = "O tipo do critério não pode ser alterado.")
     public CriterioResponse atualizar(@PathVariable UUID estudoId, @PathVariable UUID id,
             @Valid @RequestBody CriterioRequest dados) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         return criterioService.atualizar(estudoId, id, dados);
     }
 
@@ -75,6 +83,7 @@ public class CriterioController {
     @PreAuthorize(Permissoes.ESCRITA_PLANEJAMENTO)
     @Operation(summary = "Excluir critério", description = "Não é possível excluir um critério já usado em avaliações.")
     public ResponseEntity<Void> excluir(@PathVariable UUID estudoId, @PathVariable UUID id) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         criterioService.excluir(estudoId, id);
         return ResponseEntity.noContent().build();
     }

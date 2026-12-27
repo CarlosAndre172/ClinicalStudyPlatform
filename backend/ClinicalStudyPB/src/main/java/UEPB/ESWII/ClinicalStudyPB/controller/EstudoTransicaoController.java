@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.HistoricoStatusResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.TransicaoRequest;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Estudo;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.EstudoTransicaoService;
 import UEPB.ESWII.ClinicalStudyPB.service.HistoricoStatusService;
@@ -35,7 +37,10 @@ public class EstudoTransicaoController {
     private final EstudoTransicaoService transicaoService;
     private final HistoricoStatusService historicoService;
 
-    public EstudoTransicaoController(EstudoTransicaoService transicaoService, HistoricoStatusService historicoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public EstudoTransicaoController(EstudoTransicaoService transicaoService, HistoricoStatusService historicoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.transicaoService = transicaoService;
         this.historicoService = historicoService;
     }
@@ -58,6 +63,7 @@ public class EstudoTransicaoController {
     })
     public Estudo avancar(@PathVariable UUID estudoId, @Valid @RequestBody TransicaoRequest dados,
             @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         return transicaoService.avancar(estudoId, dados.destino(), Autenticacao.idDe(jwt));
     }
 
@@ -66,6 +72,7 @@ public class EstudoTransicaoController {
     @Operation(summary = "Histórico de mudanças de estado do estudo",
             description = "Estado anterior, novo estado, usuário e data de cada avanço, do mais antigo ao mais recente.")
     public List<HistoricoStatusResponse> historico(@PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return historicoService.listar(estudoId);
     }
 }

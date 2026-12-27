@@ -17,10 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ResultadoAtividadeResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ResultadoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ResultadosDaVisitaResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
-import UEPB.ESWII.ClinicalStudyPB.service.ResultadoAtividadeService;
 import UEPB.ESWII.ClinicalStudyPB.service.ResultadoAtividadeService.ComandoResultado;
 import UEPB.ESWII.ClinicalStudyPB.service.ResultadoAtividadeService.RespostaDoRegistro;
+import UEPB.ESWII.ClinicalStudyPB.service.ResultadoAtividadeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -41,7 +43,10 @@ public class ResultadoAtividadeController {
 
     private final ResultadoAtividadeService resultadoService;
 
-    public ResultadoAtividadeController(ResultadoAtividadeService resultadoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public ResultadoAtividadeController(ResultadoAtividadeService resultadoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.resultadoService = resultadoService;
     }
 
@@ -56,6 +61,7 @@ public class ResultadoAtividadeController {
                     + "PESQUISADOR e COORDENADOR leem; ADMINISTRADOR e PARTICIPANTE recebem 403; visita agendada "
                     + "inexistente devolve 404 (RECURSO_NAO_ENCONTRADO).")
     public ResultadosDaVisitaResponse consultar(@PathVariable UUID visitaAgendadaId) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaAgendada(visitaAgendadaId), Operacao.LER);
         return resultadoService.consultarResposta(visitaAgendadaId);
     }
 
@@ -76,6 +82,7 @@ public class ResultadoAtividadeController {
             content = @Content(schema = @Schema(implementation = ResultadoAtividadeResponse.class)))
     public ResponseEntity<ResultadoAtividadeResponse> registrar(@PathVariable UUID visitaAgendadaId,
             @PathVariable UUID acaoId, @Valid @RequestBody ResultadoRequest dados, @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaAgendada(visitaAgendadaId), Operacao.ESCREVER_RESULTADOS);
         RespostaDoRegistro resposta = resultadoService.registrarResposta(visitaAgendadaId, acaoId,
                 new ComandoResultado(dados.valor(), dados.unidade(), dados.observacao()), Autenticacao.idDe(jwt));
         return ResponseEntity.status(resposta.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(resposta.resultado());

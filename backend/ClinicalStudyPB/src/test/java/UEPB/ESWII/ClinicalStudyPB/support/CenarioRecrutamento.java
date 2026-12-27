@@ -5,8 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -216,5 +218,24 @@ public final class CenarioRecrutamento {
             String visitaPlanejadaId, String dataHora) throws Exception {
         return enviar(mvc, "POST", "/api/participacoes/" + participacaoId + "/visitas-agendadas", tokenCoordenador,
                 "{\"visitaPlanejadaId\":\"" + visitaPlanejadaId + "\",\"dataHora\":\"" + dataHora + "\"}");
+    }
+
+    /**
+     * RF31 (T173): o vínculo PESQUISADOR do responsável no estudo, como o {@code POST /api/estudos} cria (ajuste 8).
+     * Para estudos inseridos direto no banco pelos testes; não faz nada se o vínculo já existe.
+     */
+    public static void comVinculoDoResponsavel(JdbcTemplate jdbc, UUID estudoId) {
+        jdbc.update("INSERT INTO vinculos_estudo (id, usuario_id, estudo_id, papel, criado_em) "
+                + "SELECT CAST(? AS UUID), e.responsavel_id, e.id, 'PESQUISADOR', CURRENT_TIMESTAMP FROM estudos e "
+                + "WHERE e.id = CAST(? AS UUID) AND NOT EXISTS (SELECT 1 FROM vinculos_estudo v "
+                + "WHERE v.usuario_id = e.responsavel_id AND v.estudo_id = e.id)",
+                UUID.randomUUID().toString(), estudoId.toString());
+    }
+
+    /** RF31: vínculo de qualquer conta no estudo, com o papel informado (PESQUISADOR ou PARTICIPANTE). */
+    public static void comVinculo(JdbcTemplate jdbc, UUID contaId, UUID estudoId, String papel) {
+        jdbc.update("INSERT INTO vinculos_estudo (id, usuario_id, estudo_id, papel, criado_em) "
+                + "VALUES (CAST(? AS UUID), CAST(? AS UUID), CAST(? AS UUID), ?, CURRENT_TIMESTAMP)",
+                UUID.randomUUID().toString(), contaId.toString(), estudoId.toString(), papel);
     }
 }
