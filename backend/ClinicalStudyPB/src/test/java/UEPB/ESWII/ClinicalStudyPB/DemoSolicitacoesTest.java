@@ -119,7 +119,10 @@ class DemoSolicitacoesTest {
         assertThat(jdbc.queryForObject("select c.id from candidatos c join usuarios u on u.id = c.usuario_id "
                 + "where u.email = 'demo.participante@clinicalstudy.test'", String.class))
                 .isEqualTo("d6300000-0000-4000-8000-000000002311");
-        assertThat(jdbc.queryForObject("select count(usuario_id) from candidatos", Integer.class)).isEqualTo(3);
+        // fora dos estudos de papéis por estudo da Sprint 5 (T177), que têm a própria conta
+        assertThat(jdbc.queryForObject("select count(usuario_id) from candidatos where estudo_id not in "
+                + "(cast(? as uuid), cast(? as uuid))", Integer.class, BancoDemo.ESTUDO_PAPEIS_A, BancoDemo.ESTUDO_PAPEIS_B))
+                .isEqualTo(3);
     }
 
     @Test
@@ -188,16 +191,18 @@ class DemoSolicitacoesTest {
         // o estudo de acompanhamento segue com 6 de 6 vagas ocupadas
         assertThat(jdbc.queryForObject("select count(*) from participacoes where estudo_id = cast(? as uuid)",
                 Integer.class, BancoDemo.ESTUDO_ACOMPANHAMENTO)).isEqualTo(6);
-        // o escopo separa os dois mundos: o banco inteiro tem o estudo e a conta a mais, o escopo não
-        assertThat(banco.contagens().get("estudos")).isEqualTo(escopo.get("estudos") + 2);
-        assertThat(banco.contagens().get("usuarios")).isEqualTo(escopo.get("usuarios") + 1);
-        assertThat(banco.contagens().get("visitas_agendadas")).isEqualTo(escopo.get("visitas_agendadas") + 8);
+        // o escopo separa os dois mundos: o banco inteiro tem o estudo e a conta a mais, o escopo não; a T177 (RF31)
+        // acrescenta mais 2 estudos (Papéis por estudo A e B), 1 conta (demo.doispapeis@) e 2 visitas agendadas
+        assertThat(banco.contagens().get("estudos")).isEqualTo(escopo.get("estudos") + 2 + 2);
+        assertThat(banco.contagens().get("usuarios")).isEqualTo(escopo.get("usuarios") + 1 + 1);
+        assertThat(banco.contagens().get("visitas_agendadas")).isEqualTo(escopo.get("visitas_agendadas") + 8 + 2);
     }
 
     private List<String> visitasForaDoEstudoNovo(JdbcTemplate jdbc) {
         return jdbc.queryForList("select cast(id as varchar) || situacao || cast(data_hora_agendada as varchar) "
                 + "from visitas_agendadas where participacao_id in (select id from participacoes "
-                + "where estudo_id <> cast(? as uuid)) order by id", String.class, ESTUDO);
+                + "where estudo_id <> cast(? as uuid) and estudo_id not in (cast(? as uuid), cast(? as uuid))) order by id",
+                String.class, ESTUDO, BancoDemo.ESTUDO_PAPEIS_A, BancoDemo.ESTUDO_PAPEIS_B);
     }
 
     @Test

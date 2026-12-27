@@ -480,4 +480,65 @@ export class ApiE2E {
     const resposta = await this.contexto.get(`/api/participacoes/${participacaoId}/retirada`)
     return resposta.status()
   }
+
+  /** Status HTTP de GET /api/estudos/{id} para a conta desta sessão (prova o 404 do RF31 pela API). */
+  async statusDoEstudo(estudoId: string): Promise<number> {
+    const resposta = await this.contexto.get(`/api/estudos/${estudoId}`)
+    return resposta.status()
+  }
+
+  /** Vínculos da sessão (login e /api/auth/me, T175). */
+  async meusVinculos(): Promise<{ estudoId: string; estudoTitulo: string; papel: 'PESQUISADOR' | 'PARTICIPANTE' }[]> {
+    const resposta = await this.chamar('get', '/api/auth/me')
+    return ((await resposta.json()) as { vinculos: { estudoId: string; estudoTitulo: string; papel: 'PESQUISADOR' | 'PARTICIPANTE' }[] })
+      .vinculos
+  }
+
+  /** (Como administrador) cria uma conta fictícia de perfil PESQUISADOR. */
+  async criarUsuarioPesquisador(nome: string, email: string, senha: string): Promise<string> {
+    const resposta = await this.chamar('post', '/api/usuarios', { nome, email, senha, perfil: 'PESQUISADOR' })
+    return ((await resposta.json()) as { id: string }).id
+  }
+
+  /** (Como administrador) vínculo PESQUISADOR da conta no estudo (RF31, T174). */
+  async vincularPesquisador(usuarioId: string, estudoId: string) {
+    await this.chamar('post', `/api/usuarios/${usuarioId}/vinculos`, { estudoId, papel: 'PESQUISADOR' })
+  }
+}
+
+export type ContaDeDoisPapeisE2E = {
+  usuarioId: string
+  email: string
+  senha: string
+  estudoA: { id: string; titulo: string }
+  estudoB: { id: string; titulo: string }
+  participacaoB: string
+}
+
+/**
+ * RF31 (T177, RQ-T177-03): monta pela API o par de estudos e a conta de dois papéis, como na demonstração. O
+ * pesquisador E2E cria os Estudos A e B; o administrador cria a conta (perfil PESQUISADOR) e o vínculo PESQUISADOR
+ * dela no A; o coordenador inclui um participante no B e vincula a conta a ele (vínculo PARTICIPANTE no B, T174).
+ */
+export async function contaComDoisPapeis(sufixo: string): Promise<ContaDeDoisPapeisE2E> {
+  const pesquisador = await ApiE2E.como('PESQUISADOR')
+  const coordenador = await ApiE2E.como('COORDENADOR')
+  const admin = await ApiE2E.como('ADMINISTRADOR')
+  try {
+    const estudoA = { id: '', titulo: `Papéis por estudo A ${sufixo}` }
+    const estudoB = { id: '', titulo: `Papéis por estudo B ${sufixo}` }
+    estudoA.id = await pesquisador.estudoEmRecrutamento(estudoA.titulo)
+    estudoB.id = await pesquisador.estudoEmRecrutamento(estudoB.titulo)
+
+    const email = `e2e.doispapeis.${sufixo}@clinicalstudy.test`
+    const senha = `senha-e2e-${sufixo}`
+    const usuarioId = await admin.criarUsuarioPesquisador('Pessoa de dois papéis E2E (Fictícia)', email, senha)
+    await admin.vincularPesquisador(usuarioId, estudoA.id)
+
+    const { participacaoId } = await coordenador.participanteIncluido(estudoB.id, `Pessoa Ípsilon ${sufixo} (Fictícia)`)
+    await coordenador.vincularConta(participacaoId, usuarioId)
+    return { usuarioId, email, senha, estudoA, estudoB, participacaoB: participacaoId }
+  } finally {
+    await Promise.all([pesquisador.encerrar(), coordenador.encerrar(), admin.encerrar()])
+  }
 }
