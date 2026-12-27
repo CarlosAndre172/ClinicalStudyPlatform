@@ -1,6 +1,8 @@
 package UEPB.ESWII.ClinicalStudyPB.repository;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +27,14 @@ public interface VinculoEstudoRepository extends JpaRepository<VinculoEstudo, UU
     List<VinculoEstudo> findByEstudoId(@Param("estudoId") UUID estudoId);
 
     long countByEstudoIdAndPapel(UUID estudoId, PapelVinculo papel);
+
+    /** Papel da conta no estudo, sem carregar a entidade (T172: uma consulta por verificação). */
+    @Query("select v.papel from VinculoEstudo v where v.usuario.id = :usuarioId and v.estudo.id = :estudoId")
+    Optional<PapelVinculo> papelDe(@Param("usuarioId") UUID usuarioId, @Param("estudoId") UUID estudoId);
+
+    /** Ids dos estudos em que a conta tem o papel (filtro das listagens, T172/T173). */
+    @Query("select v.estudo.id from VinculoEstudo v where v.usuario.id = :usuarioId and v.papel = :papel")
+    Set<UUID> estudosComPapel(@Param("usuarioId") UUID usuarioId, @Param("papel") PapelVinculo papel);
+
+    boolean existsByUsuarioIdAndPapel(UUID usuarioId, PapelVinculo papel);
 }
