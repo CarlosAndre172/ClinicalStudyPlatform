@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,7 @@ import UEPB.ESWII.ClinicalStudyPB.domain.model.Estudo;
 import UEPB.ESWII.ClinicalStudyPB.repository.CandidatoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /** T53: contrato HTTP do RF08 com token real e persistência, isolado das telas e da elegibilidade. */
@@ -42,6 +44,7 @@ class CandidatoIntegrationTest {
     private static final String NASCIMENTO = "1990-04-12";
     @Autowired private MockMvc mockMvc;
     @Autowired private EstudoRepository estudoRepository;
+    @Autowired private JdbcTemplate jdbc;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private CandidatoRepository candidatoRepository;
     private Estudo estudo;
@@ -213,7 +216,10 @@ class CandidatoIntegrationTest {
         novo.setResponsavel(usuarioRepository.findByEmail(TokenDeTeste.PESQUISADOR).orElseThrow());
         novo.setLimiteParticipantes(10);
         novo.setStatus(status);
-        return estudoRepository.saveAndFlush(novo);
+        Estudo salvo = estudoRepository.saveAndFlush(novo);
+        // RF31 (T173): como o POST /api/estudos, o responsável ganha o vínculo PESQUISADOR
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, salvo.getId());
+        return salvo;
     }
 
     private String cadastrar(Estudo estudoAlvo, String nome) throws Exception {

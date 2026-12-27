@@ -19,17 +19,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse.VisitasDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.StatusEstudo;
 import UEPB.ESWII.ClinicalStudyPB.repository.CandidatoRepository;
-import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository.DadosDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.ParticipacaoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.SolicitacaoParticipanteRepository;
-import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository.ContagemDoPainel;
+import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaPlanejadaRepository;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
 import UEPB.ESWII.ClinicalStudyPB.service.PainelService;
 
 /**
@@ -59,7 +60,7 @@ class PainelServiceDefensivoTest {
         solicitacoes = mock(SolicitacaoParticipanteRepository.class);
         Instant instante = AGORA.atZone(RECIFE).toInstant();
         service = new PainelService(estudos, candidatos, participacoes, visitasPlanejadas, visitasAgendadas,
-                solicitacoes, Clock.fixed(instante, RECIFE));
+                solicitacoes, Clock.fixed(instante, RECIFE), coordenador());
     }
 
     private static DadosDoPainel dados(UUID id, Integer limite) {
@@ -115,5 +116,12 @@ class PainelServiceDefensivoTest {
             assertThat(linha.limite()).isZero();
             assertThat(linha.visitasAtrasadas()).isZero();
         });
+    }
+
+    /** RF31 (T173): o coordenador lê todos os estudos ({@code estudosLegiveis()} devolve null). */
+    private static AutorizacaoPorEstudo coordenador() {
+        AutorizacaoPorEstudo autorizacao = mock(AutorizacaoPorEstudo.class);
+        when(autorizacao.estudosLegiveis()).thenReturn(null);
+        return autorizacao;
     }
 }

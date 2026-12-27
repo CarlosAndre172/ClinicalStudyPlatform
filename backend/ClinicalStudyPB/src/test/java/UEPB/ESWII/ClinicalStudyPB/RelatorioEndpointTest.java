@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -65,6 +66,7 @@ class RelatorioEndpointTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, 'Testar o relatorio.', id, DATE '2026-11-01', "
                 + "DATE '2027-05-01', 6, 'EXECUCAO' FROM usuarios WHERE email = ?", estudo.toString(),
                 "Relatorio T153 " + estudo, TokenDeTeste.PESQUISADOR);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         jdbc.update("INSERT INTO visitas_planejadas (id, estudo_id, nome, dia_previsto, tolerancia, ordem) "
                 + "VALUES (CAST(? AS UUID), CAST(? AS UUID), 'Triagem', 0, 3, 1)", UUID.randomUUID().toString(),
                 estudo.toString());

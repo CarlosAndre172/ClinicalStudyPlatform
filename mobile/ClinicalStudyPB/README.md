@@ -1,6 +1,6 @@
 # ClinicalStudyPB · App do participante (Expo)
 
-Aplicativo mobile (Expo SDK 58, Expo Router) do participante: login, meus estudos e visitas. Só o perfil **Participante** entra; os demais perfis usam a aplicação web. Todos os dados são fictícios.
+Aplicativo mobile (Expo SDK 58, Expo Router) do participante: login, meus estudos e visitas. Entra quem tem o perfil **Participante** ou participa de ao menos um estudo (vínculo `PARTICIPANTE`, RF31), e vê só as próprias participações; as demais contas usam a aplicação web. Todos os dados são fictícios.
 
 ## Variáveis de ambiente
 
@@ -48,6 +48,7 @@ Os mocks existem para desenvolvimento e testes de componente. **A entrega roda c
 | E-mail | Senha |
 |---|---|
 | `participante@clinicalstudy.test` | `senha-de-teste` |
+| `demo.doispapeis@clinicalstudy.test` (RF31: pesquisadora no estudo A, participante no B) | `senha-de-teste` |
 
 ## Comandos
 
@@ -56,7 +57,7 @@ Os mocks existem para desenvolvimento e testes de componente. **A entrega roda c
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript sem emitir arquivos |
 | `npm test` | Jest (preset `jest-expo`) e Testing Library; roda também no job **Mobile** do CI |
-| `npm run api:tipos` | Gera `src/api/schema.d.ts` (Sprint 2), `src/api/schema-sprint3.d.ts` (Sprint 3) e `src/api/schema-sprint4.d.ts` (Sprint 4) a partir de `docs/api/*.yaml`; rode de novo quando o contrato mudar |
+| `npm run api:tipos` | Gera `src/api/schema.d.ts` (Sprint 2), `src/api/schema-sprint3.d.ts` (Sprint 3), `src/api/schema-sprint4.d.ts` (Sprint 4) e `src/api/schema-sprint5.d.ts` (Sprint 5) a partir de `docs/api/*.yaml`; rode de novo quando o contrato mudar |
 
 ## E2E com Maestro
 
@@ -66,7 +67,8 @@ Fluxos de ponta a ponta do app, com o [Maestro](https://maestro.mobile.dev), em 
 |---|---|
 | `.maestro/fluxo-participante.yaml` | Login com `participante@clinicalstudy.test`, aba **Estudos**, detalhe do estudo "Demo - Acompanhamento de participantes", aba **Visitas** (próximas, detalhe da visita e histórico com o resumo "comparecimento: 1 de 1 visitas") e **Sair** pelo Perfil (volta ao login) |
 | `.maestro/fluxo-visitas.yaml` | (T121, opcional) só as visitas: próximas, detalhe e histórico com o resumo |
-| `.maestro/login-perfil-recusado.yaml` | Login com `coordenador@clinicalstudy.test`: mensagem "exclusivo para participantes", sem abrir as abas |
+| `.maestro/login-perfil-recusado.yaml` | Login com `coordenador@clinicalstudy.test`: mensagem "Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.", sem abrir as abas |
+| `.maestro/fluxo-papeis.yaml` | (T177, RF31) Login com `demo.doispapeis@clinicalstudy.test`: aba **Estudos** só com "Demo - Papéis por estudo B" (o A, em que a conta pesquisa, não aparece), aba **Visitas** com as visitas do B e **Sair**. Não altera dados; como as visitas são marcadas em D+3 e D+10, recrie o banco demo antes de uma apresentação |
 | `.maestro/fluxo-solicitacoes.yaml` | (T128, legado) Fluxo anterior de RF19 que tenta confirmar Retorno A e pedir reagendamento de Retorno B. Esses estados já vêm semeados pela T157; não execute esse fluxo contra o banco demo consolidado. Use `.maestro/e2e-release2.yaml` para a Release 2. |
 | `.maestro/e2e-release2.yaml` | (T159) Fluxo integrado RF17–RF20 com o usuário T157 `demo.solicitante@clinicalstudy.test`: consulta estudo, próximas visitas e histórico; verifica a presença confirmada e o reagendamento pendente sem mutar esses estados; solicita retirada. A solicitação de retirada altera os dados, então use um banco demo recém-criado em cada execução. Em CI, PostgreSQL é novo por workflow. Gera capturas RF17–RF20 e relatório JUnit. |
 
@@ -94,7 +96,7 @@ Os fluxos começam com `launchApp: clearState` e usam texto visível e `testID`,
    adb install -r android\app\build\outputs\apk\release\app-release.apk
    ```
 3. Como o RF20 cria uma retirada pendente, recrie o banco demo antes de repetir o fluxo. No CI, cada execução usa um PostgreSQL novo.
-4. Para executar os fluxos legados que ainda usam Expo Go:
+4. Para executar os fluxos que usam Expo Go (os legados e o `fluxo-papeis.yaml`):
    ```bash
    # PowerShell
    $env:EXPO_PUBLIC_API_URL="http://10.0.2.2:8081"; npm start
@@ -105,6 +107,7 @@ Os fluxos começam com `launchApp: clearState` e usam texto visível e `testID`,
    ```bash
    maestro test .maestro/fluxo-participante.yaml
    maestro test .maestro/login-perfil-recusado.yaml
+   maestro test .maestro/fluxo-papeis.yaml
    ```
 5. As capturas (`takeScreenshot`) caem no diretório de execução do Maestro.
 

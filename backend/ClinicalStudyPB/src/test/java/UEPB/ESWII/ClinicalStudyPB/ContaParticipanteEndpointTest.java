@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -72,6 +73,7 @@ class ContaParticipanteEndpointTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), 'Estudo T111', 'Objetivo.', id, "
                 + "DATE '2026-11-01', DATE '2027-05-01', 6, 'RECRUTAMENTO' FROM usuarios "
                 + "WHERE email = 'pesquisador@clinicalstudy.test'", estudo.toString());
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         return estudo;
     }
 
@@ -274,7 +276,7 @@ class ContaParticipanteEndpointTest {
     @DisplayName("Ordem das verificações: conta de outro perfil e inativa ao mesmo tempo devolve CONTA_NAO_E_PARTICIPANTE")
     void ordemPerfilAntesDeInativa() throws Exception {
         UUID participacao = criarParticipacao(criarEstudo(), null, "T111-13");
-        UUID conta = criarConta("Pesquisador Inativo", "PESQUISADOR", false);
+        UUID conta = criarConta("Coordenador Inativo", "COORDENADOR", false);
 
         enviar(mvc, "PUT", urlConta(participacao), coordenador, corpo(conta))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("CONTA_NAO_E_PARTICIPANTE"));

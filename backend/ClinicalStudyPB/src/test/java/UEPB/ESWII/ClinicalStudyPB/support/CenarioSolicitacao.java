@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
+
 /**
  * Monta, por SQL e sem passar pelas entidades, o que os testes do RF19 precisam (T124; reaproveitado pela T127, T130
  * e T134): conta de participante, estudo, candidato vinculado, participação, visitas previstas e agendadas e
@@ -85,6 +87,7 @@ public final class CenarioSolicitacao {
                 + "limite_participantes, status) VALUES (CAST(? AS UUID), ?, 'Cenario T124', CAST(? AS UUID), ?, ?, "
                 + "20, ?)", id.toString(), "Cenario T124 " + id, pesquisadorId.toString(),
                 Date.valueOf(hoje.minusDays(30)), Date.valueOf(hoje.plusDays(180)), status);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, id);
         estudos.add(id);
         return id;
     }
@@ -193,6 +196,7 @@ public final class CenarioSolicitacao {
         }
         for (UUID estudo : estudos) {
             jdbc.update("DELETE FROM visitas_planejadas WHERE estudo_id = CAST(? AS UUID)", estudo.toString());
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", estudo.toString());
             jdbc.update("DELETE FROM estudos WHERE id = CAST(? AS UUID)", estudo.toString());
         }
         for (UUID conta : contas) {

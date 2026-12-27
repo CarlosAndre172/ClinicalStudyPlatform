@@ -49,6 +49,13 @@ describe('contaParticipanteApi (T111, RQ-T111-10)', () => {
     get.mockResolvedValue({ data: lista })
 
     await expect(contaParticipanteApi.listarDisponiveis()).resolves.toEqual(lista)
-    expect(get).toHaveBeenCalledWith('/api/contas-participante/disponiveis')
+    expect(get).toHaveBeenCalledWith('/api/contas-participante/disponiveis', undefined)
+  })
+
+  it('listarDisponiveis com a participação filtra pelo estudo dela (RF31, T174)', async () => {
+    get.mockResolvedValue({ data: [] })
+
+    await contaParticipanteApi.listarDisponiveis('p-1')
+    expect(get).toHaveBeenCalledWith('/api/contas-participante/disponiveis', { params: { participacaoId: 'p-1' } })
   })
 })

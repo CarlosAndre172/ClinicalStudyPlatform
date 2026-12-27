@@ -26,6 +26,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -71,6 +72,7 @@ class RetiradaConcorrenciaTest {
             jdbc.update("DELETE FROM visitas_agendadas WHERE participacao_id IN " + participacoes, e);
             jdbc.update("DELETE FROM participacoes WHERE estudo_id = CAST(? AS UUID)", e);
             jdbc.update("DELETE FROM candidatos WHERE estudo_id = CAST(? AS UUID)", e);
+            jdbc.update("DELETE FROM vinculos_estudo WHERE estudo_id = CAST(? AS UUID)", e);
             jdbc.update("DELETE FROM estudos WHERE id = CAST(? AS UUID)", e);
         }
         estudosCriados.clear();
@@ -84,6 +86,7 @@ class RetiradaConcorrenciaTest {
                 + "limite_participantes, status) VALUES (CAST(? AS UUID), ?, 'Concorrencia T106', CAST(? AS UUID), "
                 + "?, ?, 6, 'EXECUCAO')", estudoId.toString(), "Concorrencia T106 " + estudoId, pesquisadorId.toString(),
                 Date.valueOf(hoje.minusDays(30)), Date.valueOf(hoje.plusDays(180)));
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudoId);
         return estudoId;
     }
 

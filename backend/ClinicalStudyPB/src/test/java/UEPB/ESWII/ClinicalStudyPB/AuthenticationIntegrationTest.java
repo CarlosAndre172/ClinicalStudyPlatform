@@ -86,7 +86,10 @@ class AuthenticationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.tipo").value("Bearer"))
-                .andExpect(jsonPath("$.perfil").doesNotExist())
+                // RF31 (T175): perfil global e vínculos; o administrador tem papel global, sem vínculos
+                .andExpect(jsonPath("$.perfil").value("ADMINISTRADOR"))
+                .andExpect(jsonPath("$.vinculos").isArray())
+                .andExpect(jsonPath("$.vinculos").isEmpty())
                 .andExpect(jsonPath("$.senha").doesNotExist());
     }
 
@@ -222,6 +225,26 @@ class AuthenticationIntegrationTest {
         mockMvc.perform(get(PROTECTED_URL)
                 .header("Authorization", "Bearer " + tokenEmissorInvalido))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("T176 (RQ-T176-05): token bem assinado de conta inexistente ou com sub que não é id de conta retorna 401")
+    void tokenDeContaInexistenteRetorna401() throws Exception {
+        Instant agora = Instant.now();
+        for (String sub : java.util.List.of(UUID.randomUUID().toString(), "nao-e-uuid")) {
+            JwtClaimsSet claims = JwtClaimsSet.builder()
+                    .issuer(jwtIssuer)
+                    .subject(sub)
+                    .issuedAt(agora)
+                    .expiresAt(agora.plus(30, ChronoUnit.MINUTES))
+                    .claim("role", "ADMINISTRADOR")
+                    .build();
+            String token = jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(),
+                    claims)).getTokenValue();
+
+            mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isUnauthorized());
+        }
     }
 
     @Test

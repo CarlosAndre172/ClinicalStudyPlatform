@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ErroResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PainelEstudoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ResumoDoEstudoResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.PainelService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,7 +36,10 @@ public class PainelController {
 
     private final PainelService painelService;
 
-    public PainelController(PainelService painelService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public PainelController(PainelService painelService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.painelService = painelService;
     }
 
@@ -63,6 +68,7 @@ public class PainelController {
     })
     public PainelEstudoResponse painelDoEstudo(
             @Parameter(description = "UUID do estudo") @PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return painelService.doEstudo(estudoId);
     }
 

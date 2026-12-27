@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ConsentimentoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ConsentimentoResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.ConsentimentoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,7 +31,10 @@ public class ConsentimentoController {
 
     private final ConsentimentoService consentimentoService;
 
-    public ConsentimentoController(ConsentimentoService consentimentoService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public ConsentimentoController(ConsentimentoService consentimentoService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.consentimentoService = consentimentoService;
     }
 
@@ -37,6 +42,7 @@ public class ConsentimentoController {
     @PreAuthorize(Permissoes.LEITURA)
     @Operation(summary = "Comprovante do consentimento", description = "404 se ainda não foi registrado.")
     public ConsentimentoResponse buscar(@PathVariable UUID candidatoId) {
+        autorizacao.exigir(autorizacao.estudoDoCandidato(candidatoId), Operacao.LER);
         return consentimentoService.buscar(candidatoId);
     }
 
@@ -47,6 +53,7 @@ public class ConsentimentoController {
             description = "Um por candidato, com o estudo em recrutamento e o candidato ainda não incluído. O responsável é o usuário autenticado.")
     public ConsentimentoResponse registrar(@PathVariable UUID candidatoId,
             @Valid @RequestBody(required = false) ConsentimentoRequest dados, @AuthenticationPrincipal Jwt jwt) {
+        autorizacao.exigir(autorizacao.estudoDoCandidato(candidatoId), Operacao.ESCREVER_RECRUTAMENTO);
         ConsentimentoRequest pedido = dados == null ? new ConsentimentoRequest(null, null) : dados;
         return consentimentoService.registrar(candidatoId, pedido, Autenticacao.idDe(jwt));
     }

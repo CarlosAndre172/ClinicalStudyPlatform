@@ -1,19 +1,24 @@
 package UEPB.ESWII.ClinicalStudyPB.service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.EstudoRequest;
+import UEPB.ESWII.ClinicalStudyPB.domain.enums.PapelVinculo;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.StatusEstudo;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Estudo;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Usuario;
+import UEPB.ESWII.ClinicalStudyPB.domain.model.VinculoEstudo;
 import UEPB.ESWII.ClinicalStudyPB.repository.CandidatoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.EstudoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
+import UEPB.ESWII.ClinicalStudyPB.repository.VinculoEstudoRepository;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
 
 @Service
 @Transactional
@@ -22,17 +27,27 @@ public class EstudoService {
     private final EstudoRepository estudoRepository;
     private final UsuarioRepository usuarioRepository;
     private final CandidatoRepository candidatoRepository;
+    private final VinculoEstudoRepository vinculoRepository;
+    private final AutorizacaoPorEstudo autorizacao;
 
     public EstudoService(EstudoRepository estudoRepository, UsuarioRepository usuarioRepository,
-            CandidatoRepository candidatoRepository) {
+            CandidatoRepository candidatoRepository, VinculoEstudoRepository vinculoRepository,
+            AutorizacaoPorEstudo autorizacao) {
         this.estudoRepository = estudoRepository;
         this.usuarioRepository = usuarioRepository;
         this.candidatoRepository = candidatoRepository;
+        this.vinculoRepository = vinculoRepository;
+        this.autorizacao = autorizacao;
     }
 
+    /** RF31 (T173): só os estudos que a conta lê; o coordenador lê todos ({@code estudosLegiveis()} nulo). */
     @Transactional(readOnly = true)
     public List<Estudo> listarTodos() {
-        return estudoRepository.findAll();
+        Set<UUID> legiveis = autorizacao.estudosLegiveis();
+        if (legiveis == null) {
+            return estudoRepository.findAll();
+        }
+        return legiveis.isEmpty() ? List.of() : estudoRepository.findByIdIn(legiveis);
     }
 
     @Transactional(readOnly = true)
@@ -51,7 +66,10 @@ public class EstudoService {
         preencher(estudo, dados);
         estudo.setStatus(StatusEstudo.PLANEJAMENTO);
         estudo.setId(null);
-        return estudoRepository.save(estudo);
+        Estudo salvo = estudoRepository.save(estudo);
+        // RF31 (ajuste 8): o responsável ganha o vínculo PESQUISADOR no estudo novo
+        garantirVinculoDoResponsavel(salvo);
+        return salvo;
     }
 
     public Estudo atualizar(UUID id, EstudoRequest dados) {
@@ -63,7 +81,10 @@ public class EstudoService {
                     "Use o endpoint de transições para alterar o estado do estudo");
         }
         preencher(estudo, dados);
-        return estudoRepository.save(estudo);
+        Estudo salvo = estudoRepository.save(estudo);
+        // RF31 (ajuste 8): o novo responsável ganha o vínculo; o do anterior é mantido
+        garantirVinculoDoResponsavel(salvo);
+        return salvo;
     }
 
     public void excluir(UUID id) {
@@ -73,7 +94,24 @@ public class EstudoService {
             throw new ConflitoRegraException("ESTUDO_COM_CANDIDATOS",
                     "Não é possível excluir: o estudo já tem candidatos cadastrados");
         }
+        // RF31: os vínculos (FK RESTRICT, sem cascata) saem junto com o estudo, na mesma transação
+        vinculoRepository.deleteAll(vinculoRepository.findByEstudoId(id));
         estudoRepository.delete(estudo);
+    }
+
+    private void garantirVinculoDoResponsavel(Estudo estudo) {
+        Usuario responsavel = estudo.getResponsavel();
+        var papelAtual = vinculoRepository.papelDe(responsavel.getId(), estudo.getId());
+        if (papelAtual.isPresent()) {
+            if (papelAtual.get() != PapelVinculo.PESQUISADOR) {
+                throw new ConflitoRegraException("PAPEL_CONFLITANTE_NO_ESTUDO",
+                        "O responsável já é participante deste estudo e não pode ser pesquisador dele");
+            }
+            return;
+        }
+        UUID contaAtual = autorizacao.contaAtual();
+        Usuario criadoPor = contaAtual == null ? null : usuarioRepository.findById(contaAtual).orElse(null);
+        vinculoRepository.save(new VinculoEstudo(responsavel, estudo, PapelVinculo.PESQUISADOR, criadoPor));
     }
 
     private void preencher(Estudo estudo, EstudoRequest dados) {

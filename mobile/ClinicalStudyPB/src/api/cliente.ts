@@ -19,12 +19,29 @@ const CAMINHO_LOGIN = '/api/auth/login';
 
 export type PerfilUsuario = 'ADMINISTRADOR' | 'PESQUISADOR' | 'COORDENADOR' | 'PARTICIPANTE';
 
+// RF31 (T175): papel da conta em um estudo, devolvido em /api/auth/me
+export type VinculoDaSessao = {
+  estudoId: string;
+  estudoTitulo: string;
+  papel: 'PESQUISADOR' | 'PARTICIPANTE';
+};
+
 export type UsuarioSessao = {
   id: string;
   nome: string;
   email: string;
   perfil: PerfilUsuario;
+  // Ausente em respostas antigas e nos mocks que não tratam de papéis: vale como lista vazia
+  vinculos?: VinculoDaSessao[];
 };
+
+/**
+ * RF31 (T175, RQ-T175-08; ajuste 6 das convenções): o app aceita o perfil PARTICIPANTE (mesmo sem vínculo listado,
+ * conta recém-criada) ou qualquer conta com ao menos um vínculo PARTICIPANTE (a conta de dois papéis).
+ */
+export function podeUsarOApp(usuario: Pick<UsuarioSessao, 'perfil' | 'vinculos'>): boolean {
+  return usuario.perfil === 'PARTICIPANTE' || (usuario.vinculos ?? []).some((v) => v.papel === 'PARTICIPANTE');
+}
 
 export const tokenArmazenado = {
   ler: () => armazenamento.ler(CHAVE_TOKEN),

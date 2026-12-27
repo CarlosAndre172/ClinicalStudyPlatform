@@ -10,8 +10,9 @@ export const autenticacaoApi = {
     return data.token
   },
   async usuarioAtual(): Promise<UsuarioSessao> {
+    // RF31 (T175): MinhaSessaoResponse traz também os vínculos por estudo
     const { data } = await api.get<UsuarioSessao>('/api/auth/me')
-    return data
+    return { ...data, vinculos: data.vinculos ?? [] }
   },
 }
 

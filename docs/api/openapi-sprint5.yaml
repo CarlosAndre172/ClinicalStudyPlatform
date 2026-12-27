@@ -1,0 +1,477 @@
+# Contrato OpenAPI da Sprint 5 (RF31 a RF39). Mantido pela equipe: edite-o diretamente quando houver divergência com o
+# código, no mesmo Pull Request. Cada PBI acrescenta só os seus caminhos (convenções da Sprint 5, seção 2), para
+# evitar conflito de merge. A T174 criou o arquivo com as quatro operações dos vínculos por estudo (PBI-33, RF31).
+#
+# Para estender: acrescente os caminhos aqui e uma entrada no catálogo do ContratoOpenApiSprint5Test, e atualize a
+# contagem (4 no PBI-33, 6 no PBI-35, 8 no PBI-37, 9 no PBI-38, 11 no PBI-39, 15 no PBI-41).
+openapi: 3.0.3
+info:
+  title: ClinicalStudyPB — contrato da Sprint 5
+  version: 1.0.0
+  description: |-
+    Contrato dos endpoints novos da Sprint 5. Os campos novos de DTOs que já existiam ficam no YAML da sprint onde o
+    schema está (`openapi-sprint3.yaml` ou `openapi-sprint4.yaml`).
+
+    **Datas e horas:** a API **devolve** `OffsetDateTime` ISO 8601 com o fuso do centro (`app.fuso-horario`).
+
+    **Erros:** formato único (schema `Erro`, o mesmo das Sprints 3 e 4): 400 validação, 401 sem token, 403 perfil
+    sem permissão (ou papel no estudo sem a operação), 404 recurso inexistente (ou estudo sem vínculo de leitura),
+    409 regra de negócio violada, sempre com `codigo`.
+
+    **Autorização por estudo (RF31):** duas camadas. Primeiro o perfil global (403); depois o vínculo da conta com o
+    estudo: sem vínculo de leitura, 404; com leitura e sem a operação, 403. O administrador gere os vínculos de
+    pesquisador, mas nunca acessa estudos.
+
+    **Teste de contrato:** `ContratoOpenApiSprint5Test`.
+servers:
+- url: http://localhost:8081
+  description: Backend local
+security:
+- bearerAuth: []
+tags:
+- name: Vínculos por estudo
+paths:
+  /api/usuarios/{usuarioId}/vinculos:
+    get:
+      tags:
+      - Vínculos por estudo
+      summary: Vínculos da conta
+      operationId: listarVinculosDaConta
+      description: |-
+        Vínculos da conta com os estudos (estudo e papel), ordenados por papel (PESQUISADOR antes de PARTICIPANTE) e
+        pelo título do estudo. Nunca traz senha nem hash.
+
+        1. 404 `RECURSO_NAO_ENCONTRADO`: a conta não existe.
+
+        Perfis: só ADMINISTRADOR; os demais recebem 403.
+      parameters:
+      - $ref: '#/components/parameters/UsuarioId'
+      responses:
+        '200':
+          description: Os vínculos da conta (lista vazia quando não há nenhum).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VinculoResponse'
+        '401':
+          $ref: '#/components/responses/Erro401'
+        '403':
+          $ref: '#/components/responses/Erro403'
+        '404':
+          $ref: '#/components/responses/Erro404Conta'
+    post:
+      tags:
+      - Vínculos por estudo
+      summary: Vincular a conta como pesquisadora de um estudo
+      operationId: criarVinculo
+      description: |-
+        Cria o vínculo PESQUISADOR da conta com o estudo. O vínculo PARTICIPANTE não é criado aqui: ele nasce quando a
+        coordenação liga a conta ao participante (`PUT /api/participacoes/{participacaoId}/conta`).
+
+        **Antes** das verificações abaixo, responde 400 (`VALIDACAO_CAMPOS`) o corpo sem `estudoId` ou sem `papel`.
+
+        As verificações param no primeiro erro, nesta ordem:
+
+        1. 404 `RECURSO_NAO_ENCONTRADO`: a conta ou o estudo não existe.
+        2. 409 `PAPEL_NAO_GERENCIAVEL`: o papel pedido é PARTICIPANTE.
+        3. 409 `PERFIL_INCOMPATIVEL_COM_O_PAPEL`: a conta não tem perfil PESQUISADOR.
+        4. 409 `CONTA_INATIVA`: a conta está desativada.
+        5. 409 `VINCULO_DUPLICADO`: a conta já é pesquisadora deste estudo.
+        6. 409 `PAPEL_CONFLITANTE_NO_ESTUDO`: a conta já tem outro papel neste estudo (é participante dele).
+
+        Duas criações simultâneas do mesmo vínculo dão uma 201 e uma 409 `VINCULO_DUPLICADO` (a restrição única é a
+        última defesa).
+
+        Perfis: só ADMINISTRADOR; os demais recebem 403.
+      parameters:
+      - $ref: '#/components/parameters/UsuarioId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VinculoRequest'
+      responses:
+        '201':
+          description: Vínculo criado; o cabeçalho `Location` aponta para `/api/vinculos/{vinculoId}`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VinculoResponse'
+        '400':
+          $ref: '#/components/responses/Erro400'
+        '401':
+          $ref: '#/components/responses/Erro401'
+        '403':
+          $ref: '#/components/responses/Erro403'
+        '404':
+          $ref: '#/components/responses/Erro404Conta'
+        '409':
+          description: Regra de negócio violada; "codigo" identifica a regra (ordem na descrição da operação).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                erro: A conta já tem vínculo com este estudo
+                codigo: VINCULO_DUPLICADO
+  /api/vinculos/{vinculoId}:
+    delete:
+      tags:
+      - Vínculos por estudo
+      summary: Remover vínculo de pesquisador
+      operationId: removerVinculo
+      description: |-
+        Remove um vínculo PESQUISADOR. O estudo é bloqueado (`SELECT ... FOR UPDATE`) antes de contar os
+        pesquisadores: duas remoções simultâneas dos dois últimos dão uma 204 e uma 409.
+
+        As verificações param no primeiro erro, nesta ordem:
+
+        1. 404 `RECURSO_NAO_ENCONTRADO`: o vínculo não existe.
+        2. 409 `PAPEL_NAO_GERENCIAVEL`: o vínculo é de PARTICIPANTE (acompanha a participação).
+        3. 409 `ULTIMO_PESQUISADOR_DO_ESTUDO`: é o único pesquisador do estudo.
+
+        Perfis: só ADMINISTRADOR; os demais recebem 403.
+      parameters:
+      - $ref: '#/components/parameters/VinculoId'
+      responses:
+        '204':
+          description: Vínculo removido; sem corpo.
+        '401':
+          $ref: '#/components/responses/Erro401'
+        '403':
+          $ref: '#/components/responses/Erro403'
+        '404':
+          $ref: '#/components/responses/Erro404Vinculo'
+        '409':
+          description: Regra de negócio violada; "codigo" identifica a regra (ordem na descrição da operação).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                erro: Este é o único pesquisador do estudo; vincule outro antes de remover este
+                codigo: ULTIMO_PESQUISADOR_DO_ESTUDO
+  /api/estudos/{estudoId}/vinculos:
+    get:
+      tags:
+      - Vínculos por estudo
+      summary: Pesquisadores e participantes vinculados ao estudo
+      operationId: listarVinculosDoEstudo
+      description: |-
+        Bloco só de consulta da ficha do estudo (aba Resumo), ordenado por papel (PESQUISADOR antes de PARTICIPANTE)
+        e pelo nome. O e-mail do participante não é exibido (`usuarioEmail` nulo nos vínculos PARTICIPANTE).
+
+        1. 404 `RECURSO_NAO_ENCONTRADO`: o estudo não existe ou a conta pesquisadora não tem vínculo com ele.
+
+        Perfis: COORDENADOR e PESQUISADOR do estudo; ADMINISTRADOR e PARTICIPANTE recebem 403.
+      parameters:
+      - $ref: '#/components/parameters/EstudoId'
+      responses:
+        '200':
+          description: Os vínculos do estudo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VinculoResponse'
+        '401':
+          $ref: '#/components/responses/Erro401'
+        '403':
+          $ref: '#/components/responses/Erro403'
+        '404':
+          $ref: '#/components/responses/Erro404'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    EstudoId:
+      name: estudoId
+      in: path
+      required: true
+      description: UUID do estudo.
+      schema:
+        type: string
+        format: uuid
+    UsuarioId:
+      name: usuarioId
+      in: path
+      required: true
+      description: UUID da conta.
+      schema:
+        type: string
+        format: uuid
+    VinculoId:
+      name: vinculoId
+      in: path
+      required: true
+      description: UUID do vínculo.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Erro400:
+      description: Validação falhou (formato do corpo).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: 'estudoId: O estudo é obrigatório'
+            codigo: VALIDACAO_CAMPOS
+    Erro401:
+      description: Sem token ou token inválido/expirado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Não autenticado
+    Erro403:
+      description: O perfil do usuário não tem permissão, ou o papel no estudo não permite a operação.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Acesso negado para o seu perfil
+            codigo: ACESSO_NEGADO
+    Erro404:
+      description: Estudo inexistente ou sem vínculo de leitura para a conta.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: 'Estudo não encontrado: d8500000-0000-4000-8000-000000003301'
+            codigo: RECURSO_NAO_ENCONTRADO
+    Erro404Conta:
+      description: Conta ou estudo inexistente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: 'Conta não encontrada: d8500000-0000-4000-8000-000000003390'
+            codigo: RECURSO_NAO_ENCONTRADO
+    Erro404Vinculo:
+      description: Vínculo inexistente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: 'Vínculo não encontrado: d8500000-0000-4000-8000-000000003311'
+            codigo: RECURSO_NAO_ENCONTRADO
+  schemas:
+    PapelVinculo:
+      type: string
+      enum:
+      - PESQUISADOR
+      - PARTICIPANTE
+      description: Papel da conta em um estudo (RF31). ADMINISTRADOR e COORDENADOR são globais e não têm vínculo.
+    VinculoRequest:
+      type: object
+      description: Vínculo a criar. Só o papel PESQUISADOR é aceito (o PARTICIPANTE é da coordenação).
+      required:
+      - estudoId
+      - papel
+      properties:
+        estudoId:
+          type: string
+          format: uuid
+        papel:
+          $ref: '#/components/schemas/PapelVinculo'
+      example:
+        estudoId: d8500000-0000-4000-8000-000000003301
+        papel: PESQUISADOR
+    VinculoResponse:
+      type: object
+      description: Vínculo de uma conta com um estudo. Nunca traz senha nem hash.
+      required:
+      - id
+      - usuarioId
+      - usuarioNome
+      - estudoId
+      - estudoTitulo
+      - papel
+      - criadoEm
+      properties:
+        id:
+          type: string
+          format: uuid
+        usuarioId:
+          type: string
+          format: uuid
+        usuarioNome:
+          type: string
+        usuarioEmail:
+          type: string
+          nullable: true
+          description: Nulo nos vínculos PARTICIPANTE da listagem do estudo (a ficha não mostra o e-mail do participante).
+        estudoId:
+          type: string
+          format: uuid
+        estudoTitulo:
+          type: string
+        papel:
+          $ref: '#/components/schemas/PapelVinculo'
+        criadoPorNome:
+          type: string
+          nullable: true
+          description: Quem criou o vínculo; nulo nos vínculos preenchidos pela migração (V8_33_2).
+        criadoEm:
+          type: string
+          format: date-time
+      example:
+        id: d8500000-0000-4000-8000-000000003311
+        usuarioId: d8500000-0000-4000-8000-000000003390
+        usuarioNome: Pessoa Ípsilon (Ficticia)
+        usuarioEmail: demo.doispapeis@clinicalstudy.test
+        estudoId: d8500000-0000-4000-8000-000000003301
+        estudoTitulo: Demo - Papéis por estudo A
+        papel: PESQUISADOR
+        criadoPorNome: Administrador Demo
+        criadoEm: '2027-01-04T09:00:00-03:00'
+    VinculoDaSessao:
+      type: object
+      description: Papel da conta em um estudo, no login e em `GET /api/auth/me` (T175).
+      required:
+      - estudoId
+      - estudoTitulo
+      - papel
+      properties:
+        estudoId:
+          type: string
+          format: uuid
+        estudoTitulo:
+          type: string
+        papel:
+          $ref: '#/components/schemas/PapelVinculo'
+      example:
+        estudoId: d8500000-0000-4000-8000-000000003302
+        estudoTitulo: Demo - Papéis por estudo B
+        papel: PARTICIPANTE
+    LoginResponse:
+      type: object
+      description: |-
+        Resposta de `POST /api/auth/login` (operação da Sprint 1, sem caminho neste arquivo). A T175 acrescentou
+        `perfil` e `vinculos`, ordenados por título; administrador e coordenador recebem `vinculos: []`.
+      required:
+      - token
+      - tipo
+      - perfil
+      - vinculos
+      properties:
+        token:
+          type: string
+        tipo:
+          type: string
+          example: Bearer
+        perfil:
+          type: string
+          enum:
+          - ADMINISTRADOR
+          - PESQUISADOR
+          - COORDENADOR
+          - PARTICIPANTE
+        vinculos:
+          type: array
+          items:
+            $ref: '#/components/schemas/VinculoDaSessao'
+      example:
+        token: eyJhbGciOiJIUzI1NiJ9...
+        tipo: Bearer
+        perfil: PESQUISADOR
+        vinculos:
+        - estudoId: d8500000-0000-4000-8000-000000003301
+          estudoTitulo: Demo - Papéis por estudo A
+          papel: PESQUISADOR
+        - estudoId: d8500000-0000-4000-8000-000000003302
+          estudoTitulo: Demo - Papéis por estudo B
+          papel: PARTICIPANTE
+    MinhaSessaoResponse:
+      type: object
+      description: |-
+        Resposta de `GET /api/auth/me` (operação da Sprint 1, sem caminho neste arquivo): os campos de
+        `UsuarioResponse` mais `vinculos` (T175). Nunca traz senha nem hash.
+      required:
+      - id
+      - nome
+      - email
+      - perfil
+      - ativo
+      - vinculos
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        email:
+          type: string
+        perfil:
+          type: string
+          enum:
+          - ADMINISTRADOR
+          - PESQUISADOR
+          - COORDENADOR
+          - PARTICIPANTE
+        ativo:
+          type: boolean
+        vinculos:
+          type: array
+          items:
+            $ref: '#/components/schemas/VinculoDaSessao'
+      example:
+        id: d8500000-0000-4000-8000-000000003390
+        nome: Pessoa Ípsilon (Ficticia)
+        email: demo.doispapeis@clinicalstudy.test
+        perfil: PESQUISADOR
+        ativo: true
+        vinculos:
+        - estudoId: d8500000-0000-4000-8000-000000003301
+          estudoTitulo: Demo - Papéis por estudo A
+          papel: PESQUISADOR
+        - estudoId: d8500000-0000-4000-8000-000000003302
+          estudoTitulo: Demo - Papéis por estudo B
+          papel: PARTICIPANTE
+    Erro:
+      type: object
+      description: 'Formato único de erro da API. O status HTTP identifica a classe do erro: 400 validação ou regra
+        de formato, 401 sem token, 403 perfil sem permissão, 404 recurso inexistente, 409 regra de negócio violada
+        (sempre com "codigo").'
+      properties:
+        erro:
+          type: string
+          description: 'Mensagem em português. Em erro de validação (400) vem no formato "campo: mensagem".'
+        codigo:
+          type: string
+          description: Código estável da regra de negócio violada.
+        status:
+          type: integer
+          description: Status HTTP repetido no corpo.
+        codigoRegra:
+          type: string
+          description: Mesmo valor de `codigo` (nome do formato novo).
+        mensagem:
+          type: string
+          description: Mesmo texto de `erro` (nome do formato novo).
+        errosCampo:
+          type: array
+          description: Lista de erros por campo; preenchida na validação (400) e vazia nos demais erros.
+          items:
+            type: object
+            properties:
+              campo:
+                type: string
+              erro:
+                type: string
+      required:
+      - erro

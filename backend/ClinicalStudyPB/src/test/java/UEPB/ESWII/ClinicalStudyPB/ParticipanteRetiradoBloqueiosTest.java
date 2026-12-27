@@ -22,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -87,6 +88,7 @@ class ParticipanteRetiradoBloqueiosTest {
                 + "limite_participantes, status) VALUES (CAST(? AS UUID), ?, 'Bloqueios T106', CAST(? AS UUID), "
                 + "?, ?, 6, ?)", estudoId.toString(), "Bloqueios " + estudoId, pesquisadorId.toString(),
                 Date.valueOf(hoje.minusDays(60)), Date.valueOf(hoje.plusDays(180)), statusEstudo);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudoId);
 
         jdbc.update("INSERT INTO visitas_planejadas (id, estudo_id, nome, dia_previsto, tolerancia, ordem) VALUES "
                 + "(CAST(? AS UUID), CAST(? AS UUID), 'Triagem', 0, 3, 1), "

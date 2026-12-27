@@ -40,10 +40,11 @@ export function erroDaResposta(status: number, corpo: CorpoErroApi | null): Erro
   });
 }
 
-// T110: recusa do perfil que não é participante (regra 8); o login a distingue pelo código, nunca pelo texto
+// T110: recusa da conta que não é participante (regra 8); o login a distingue pelo código, nunca pelo texto.
+// RF31 (T175, RQ-T175-08): só é recusada a conta sem perfil PARTICIPANTE e sem nenhum vínculo PARTICIPANTE
 export const CODIGO_PERFIL_NAO_PARTICIPANTE = 'PERFIL_NAO_PARTICIPANTE';
 
-export const MSG_PERFIL_NAO_PARTICIPANTE = 'Este aplicativo é exclusivo para participantes. Use a aplicação web.';
+export const MSG_PERFIL_NAO_PARTICIPANTE = 'Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.';
 export const MSG_CREDENCIAL_INVALIDA = 'E-mail ou senha inválidos, ou conta desativada.';
 export const MSG_SEM_CONEXAO = 'Não foi possível conectar. Verifique sua conexão e tente de novo.';
 export const MSG_LOGIN_GENERICA = 'Não foi possível entrar agora. Tente novamente.';

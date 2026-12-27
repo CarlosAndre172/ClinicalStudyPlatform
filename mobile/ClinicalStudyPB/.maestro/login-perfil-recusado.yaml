@@ -1,5 +1,6 @@
 # T114 · RQ-T114-03: o app é exclusivo do participante; outro perfil é recusado com mensagem clara (RF03 no mobile).
-# Usa o coordenador do seed V2 (existe em todos os perfis do backend).
+# RF31 (T175, RQ-T175-10): a recusa é da conta SEM vínculo de participante. Usa o coordenador do seed V2 (existe em
+# todos os perfis do backend), que tem papel global e nunca recebe vínculo.
 #
 # Executar:   maestro test .maestro/login-perfil-recusado.yaml
 # Mesmos pré-requisitos do fluxo-participante.yaml.
@@ -28,7 +29,7 @@ env:
 
 # Recusado: continua no login, com a mensagem e sem abrir as abas
 - extendedWaitUntil:
-    visible: ".*exclusivo para participantes.*"
+    visible: ".*não participa de nenhum estudo.*"
     timeout: 20000
 - assertVisible: "Entrar"
 - assertNotVisible: "Meus estudos"

@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.sql.Connection;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.UUID;
 
 import javax.sql.DataSource;
 
@@ -44,6 +45,7 @@ import com.jayway.jsonpath.JsonPath;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Usuario;
 import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -95,6 +97,8 @@ class ResultadoAtividadeEndpointTest {
         Connection conexao = DataSourceUtils.getConnection(dataSource);
         ScriptUtils.executeSqlScript(conexao, new ClassPathResource("db/demo/R__dados_demonstracao.sql"));
         ScriptUtils.executeSqlScript(conexao, new ClassPathResource("db/demo/R__demo_19_visitas_agendadas.sql"));
+        // RF31 (T173): vínculos por estudo dos dados de demonstração (o pesquisador do seed lê o estudo demo)
+        ScriptUtils.executeSqlScript(conexao, new ClassPathResource("db/demo/R__demo_33_papeis_por_estudo.sql"));
         pesquisador = TokenDeTeste.bearer(mvc, TokenDeTeste.PESQUISADOR);
         coordenador = TokenDeTeste.bearer(mvc, TokenDeTeste.COORDENADOR);
     }
@@ -275,13 +279,15 @@ class ResultadoAtividadeEndpointTest {
     }
 
     /** Segundo pesquisador, criado no teste, para provar que a edição não troca o autor do primeiro registro. */
-    private String outroPesquisador() throws Exception {
+    /** Outro pesquisador, com vínculo PESQUISADOR no estudo (RF31, T173: sem vínculo ele receberia 404). */
+    private String outroPesquisador(String estudo) throws Exception {
         Usuario usuario = new Usuario();
         usuario.setNome(OUTRO_PESQUISADOR);
         usuario.setEmail("outro.pesquisador.t92@clinicalstudy.test");
         usuario.setSenha(new BCryptPasswordEncoder().encode(SENHA_OUTRO_PESQUISADOR));
         usuario.setPerfil(PerfilUsuario.PESQUISADOR);
         usuarios.saveAndFlush(usuario);
+        CenarioRecrutamento.comVinculo(jdbc, usuario.getId(), UUID.fromString(estudo), "PESQUISADOR");
         return TokenDeTeste.bearer(mvc, usuario.getEmail(), SENHA_OUTRO_PESQUISADOR);
     }
 
@@ -363,7 +369,7 @@ class ResultadoAtividadeEndpointTest {
         assertThat((String) JsonPath.read(primeiro, "$.alteradoEm")).isEqualTo(registradoEm);
         assertThat(autor).isNotEqualTo(OUTRO_PESQUISADOR);
 
-        enviar(mvc, "PUT", url, outroPesquisador(),
+        enviar(mvc, "PUT", url, outroPesquisador(c.estudo()),
                 "{\"valor\":\"13/8\",\"unidade\":\"cmHg\",\"observacao\":\"Deitado, após repouso\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.acaoId").value(c.pressao()))

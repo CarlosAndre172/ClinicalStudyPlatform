@@ -16,6 +16,8 @@ import UEPB.ESWII.ClinicalStudyPB.controller.dto.ErroResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.PaginaResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ParticipanteAgendaResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoVisita;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.AgendaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,7 +35,10 @@ public class AgendaController {
 
     private final AgendaService agendaService;
 
-    public AgendaController(AgendaService agendaService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public AgendaController(AgendaService agendaService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.agendaService = agendaService;
     }
 
@@ -74,6 +79,7 @@ public class AgendaController {
             @RequestParam(defaultValue = "0") int pagina,
             @Parameter(description = "Itens por página (máximo 100)", example = "20")
             @RequestParam(defaultValue = "20") int tamanho) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return agendaService.listar(estudoId, de, ate, situacao, confirmada, atrasada, pagina, tamanho);
     }
 
@@ -94,6 +100,7 @@ public class AgendaController {
                     content = @Content(schema = @Schema(implementation = ErroResponse.class)))
     })
     public List<ParticipanteAgendaResponse> participantes(@PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return agendaService.participantes(estudoId);
     }
 }

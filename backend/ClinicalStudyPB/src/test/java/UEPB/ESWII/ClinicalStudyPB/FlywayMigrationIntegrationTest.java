@@ -200,12 +200,13 @@ class FlywayMigrationIntegrationTest {
     }
 
     @Test
-    @DisplayName("T111 - O índice único de candidatos.usuario_id existe, aceita vários candidatos sem conta e recusa a mesma conta duas vezes")
+    @DisplayName("T111/T171 - O índice único de candidatos (usuario_id, estudo_id) existe, aceita vários candidatos sem conta e recusa a mesma conta duas vezes no mesmo estudo")
     void uniqueDaContaDoCandidato() {
         UUID estudo = inserirEstudoParaConta();
         UUID conta = inserirContaParticipante();
 
-        assertThat(indicesUnicosDeCandidatos()).as("índices únicos de candidatos").contains("uk_candidatos_usuario");
+        assertThat(indicesUnicosDeCandidatos()).as("índices únicos de candidatos").contains("uk_candidatos_usuario_estudo")
+                .doesNotContain("uk_candidatos_usuario");
 
         inserirCandidatoComConta(estudo, null, "T111-A");
         inserirCandidatoComConta(estudo, null, "T111-B");

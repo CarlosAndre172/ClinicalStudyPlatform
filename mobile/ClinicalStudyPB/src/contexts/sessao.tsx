@@ -4,6 +4,7 @@ import {
   definirAoExpirarSessao,
   definirAoPerfilRecusado,
   ErroApi,
+  podeUsarOApp,
   tokenArmazenado,
   type UsuarioSessao,
 } from '@/api/cliente';
@@ -22,7 +23,7 @@ type Sessao = {
 
 const SessaoContext = createContext<Sessao | null>(null);
 
-// O app mobile atende somente o perfil Participante (matriz RBAC, docs/arquitetura.md)
+// O app mobile atende o participante: perfil PARTICIPANTE ou vínculo PARTICIPANTE em algum estudo (RF31, T175)
 export function SessaoProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuarioEstado] = useState<UsuarioSessao | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -42,7 +43,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
       .ler()
       .then((token) => (token ? autenticacaoApi.usuarioAtual() : null))
       .then(async (dados) => {
-        if (dados?.perfil === 'PARTICIPANTE') {
+        if (dados && podeUsarOApp(dados)) {
           definirUsuario(dados);
         } else if (dados) {
           await tokenArmazenado.remover();
@@ -99,7 +100,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
         await tokenArmazenado.salvar(token);
         try {
           const dados = await autenticacaoApi.usuarioAtual();
-          if (dados.perfil !== 'PARTICIPANTE') {
+          if (!podeUsarOApp(dados)) {
             throw new ErroApi(MSG_PERFIL_NAO_PARTICIPANTE, { codigo: CODIGO_PERFIL_NAO_PARTICIPANTE });
           }
           definirUsuario(dados);

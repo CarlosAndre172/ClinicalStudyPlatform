@@ -122,9 +122,13 @@ export function interpretarErroDeResultado(falha: unknown): { geral: string | nu
 // ---------------------------------------------------------------------------------------------------------------
 
 const MENSAGENS_VINCULO: Record<string, string> = {
-  CONTA_JA_VINCULADA: 'Esta conta já está vinculada a outro participante. Escolha outra conta.',
+  CONTA_JA_VINCULADA: 'Esta conta já está vinculada a outro participante deste estudo. Escolha outra conta.',
   CONTA_INATIVA: 'Esta conta está desativada. Escolha outra conta ou peça ao administrador para reativá-la.',
-  CONTA_NAO_E_PARTICIPANTE: 'Esta conta não é de um participante. Escolha uma conta de perfil participante.',
+  CONTA_NAO_E_PARTICIPANTE:
+    'Esta conta não é de um participante. Escolha uma conta de perfil participante ou pesquisador.',
+  // RF31 (T174): a conta é pesquisadora deste estudo; uma conta tem um único papel por estudo
+  PAPEL_CONFLITANTE_NO_ESTUDO:
+    'Esta conta é pesquisadora deste estudo e não pode ser também participante dele. Escolha outra conta.',
   PARTICIPACAO_JA_TEM_CONTA: 'Este participante já tem uma conta vinculada.',
   PARTICIPANTE_RETIRADO: 'O participante foi retirado do estudo e não pode receber uma conta.',
 }

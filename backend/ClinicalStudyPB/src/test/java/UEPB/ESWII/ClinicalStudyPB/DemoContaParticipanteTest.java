@@ -17,6 +17,8 @@ import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
+
 /**
  * T109/T111/T105: o script {@code R__demo_24_conta_participante.sql} vincula {@code participante@clinicalstudy.test}
  * ao P1 e {@code demo.participante@clinicalstudy.test} ao P6 (retirado), migrando um eventual vínculo anterior no P5,
@@ -53,6 +55,7 @@ class DemoContaParticipanteTest {
                 + "limite_participantes, status) SELECT CAST(? AS UUID), ?, 'Objetivo.', id, "
                 + "DATE '2026-11-01', DATE '2027-05-01', 6, 'EXECUCAO' FROM usuarios "
                 + "WHERE email = 'pesquisador@clinicalstudy.test'", estudo.toString(), titulo);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         return estudo;
     }
 

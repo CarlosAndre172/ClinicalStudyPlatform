@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 
+import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
+
 /**
  * T95: o script de demonstração {@code R__demo_22_historico.sql} completa o histórico do P4 e não faz nada quando o
  * estudo de acompanhamento ainda não existe. O estudo e os participantes dos PBIs 19 e 20 são montados aqui,
@@ -49,6 +51,7 @@ class DemoHistoricoParticipanteTest {
         jdbc.update("INSERT INTO estudos (id, titulo, objetivo, responsavel_id, data_inicio, data_fim, limite_participantes, status) "
                 + "SELECT CAST(? AS UUID), ?, 'Demonstrar o acompanhamento.', id, DATE '2026-11-01', DATE '2027-05-01', 6, 'EXECUCAO' "
                 + "FROM usuarios WHERE email = 'pesquisador@clinicalstudy.test'", estudo.toString(), TITULO);
+        CenarioRecrutamento.comVinculoDoResponsavel(jdbc, estudo);
         String[][] visitas = {{"Triagem", "0", "3", "1"}, {"Retorno 30 dias", "30", "5", "2"}, {"Retorno 60 dias", "60", "7", "3"}};
         for (String[] v : visitas) {
             jdbc.update("INSERT INTO visitas_planejadas (id, estudo_id, nome, dia_previsto, tolerancia, ordem) "

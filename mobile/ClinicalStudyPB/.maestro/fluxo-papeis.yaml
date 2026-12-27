@@ -1,0 +1,53 @@
+# T177 · RF31 (RQ-T177-04): a MESMA credencial da web entra no app e vê só o estudo em que participa.
+# Login com a conta de dois papéis -> aba Estudos: só "Demo - Papéis por estudo B" (no A ela é pesquisadora e o app
+# não o mostra) -> aba Visitas: as duas visitas futuras do B -> sair pelo Perfil.
+#
+# Pré-requisitos (README do app, seção "E2E com Maestro"):
+#   - backend no ar com o perfil `demo` (R__demo_33: demo.doispapeis@clinicalstudy.test, PESQUISADOR no estudo A e
+#     participante CAND-001 do estudo B, com visitas em D+3 e D+10). Este fluxo NÃO muda os dados e pode repetir;
+#     as visitas envelhecem com os dias, então recrie o banco antes de uma apresentação (docker compose down -v);
+#   - Expo rodando (`npm start`, porta 8082) com EXPO_PUBLIC_API_URL=http://10.0.2.2:8081 e um emulador Android com o Expo Go.
+#
+# Executar:   maestro test .maestro/fluxo-papeis.yaml
+# Capturas: ficam no diretório de execução do Maestro (rf31-app-*.png); copie-as para docs/imagens/sprint5/.
+#
+# Sem coordenadas de tela: só texto visível (rótulos das abas, "Meus estudos" e os dados do R__demo_33) e os
+# identificadores dos subfluxos entrar.yaml e sair.yaml, os mesmos dos fluxos das Sprints 3 e 4.
+appId: host.exp.exponent
+env:
+  EXPO_URL: exp://10.0.2.2:8082
+  EMAIL: demo.doispapeis@clinicalstudy.test
+  SENHA: senha-de-teste
+  ESTUDO_B: Demo - Papéis por estudo B
+  ESTUDO_A: Demo - Papéis por estudo A
+  VISITA_PROXIMA: Retorno 5 dias
+---
+# 1. Entrar com a conta de dois papéis (perfil PESQUISADOR, vínculo PARTICIPANTE no B): o app aceita (T175)
+- runFlow:
+    file: subfluxos/entrar.yaml
+    env:
+      EXPO_URL: ${EXPO_URL}
+      EMAIL: ${EMAIL}
+      SENHA: ${SENHA}
+
+# 2. Meus estudos: só o B
+- tapOn: "Estudos"
+- assertVisible: "Meus estudos"
+- extendedWaitUntil:
+    visible: ${ESTUDO_B}
+    timeout: 20000
+- assertNotVisible: ${ESTUDO_A}
+- takeScreenshot: rf31-app-estudo-b
+
+# 3. Visitas: as do B
+- tapOn: "Visitas"
+- extendedWaitUntil:
+    visible: ${VISITA_PROXIMA}
+    timeout: 20000
+- takeScreenshot: rf31-app-visitas-b
+
+# 4. Sair
+- runFlow:
+    file: subfluxos/sair.yaml
+    env:
+      EMAIL: ${EMAIL}

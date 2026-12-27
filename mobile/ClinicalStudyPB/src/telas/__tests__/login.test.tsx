@@ -12,7 +12,7 @@ jest.mock('@/contexts/sessao', () => ({
 // O primeiro render carrega react-native e expo-router; com as suítes em paralelo passa dos 5 s padrão (F-T110-03)
 jest.setTimeout(30000);
 
-const MSG_PERFIL = 'Este aplicativo é exclusivo para participantes. Use a aplicação web.';
+const MSG_PERFIL = 'Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.';
 
 async function preencher(email: string, senha: string) {
   await fireEvent.changeText(screen.getByLabelText('E-mail'), email);

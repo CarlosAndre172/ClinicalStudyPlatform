@@ -20,6 +20,8 @@ import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaResponse;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
+import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.VisitaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,7 +35,10 @@ public class VisitaController {
 
     private final VisitaService visitaService;
 
-    public VisitaController(VisitaService visitaService) {
+    private final AutorizacaoPorEstudo autorizacao;
+
+    public VisitaController(VisitaService visitaService, AutorizacaoPorEstudo autorizacao) {
+        this.autorizacao = autorizacao;
         this.visitaService = visitaService;
     }
 
@@ -41,6 +46,7 @@ public class VisitaController {
     @PreAuthorize(Permissoes.LEITURA)
     @Operation(summary = "Listar as visitas do estudo", description = "Visitas ordenadas pelo dia previsto, já com as suas ações.")
     public List<VisitaResponse> listar(@PathVariable UUID estudoId) {
+        autorizacao.exigir(estudoId, Operacao.LER);
         return visitaService.listar(estudoId);
     }
 
@@ -49,6 +55,7 @@ public class VisitaController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cadastrar visita planejada", description = "Dois dias previstos iguais no mesmo estudo são recusados (409).")
     public VisitaResponse criar(@PathVariable UUID estudoId, @Valid @RequestBody VisitaRequest dados) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         return visitaService.criar(estudoId, dados);
     }
 
@@ -57,6 +64,7 @@ public class VisitaController {
     @Operation(summary = "Atualizar visita planejada")
     public VisitaResponse atualizar(@PathVariable UUID estudoId, @PathVariable UUID id,
             @Valid @RequestBody VisitaRequest dados) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         return visitaService.atualizar(estudoId, id, dados);
     }
 
@@ -64,6 +72,7 @@ public class VisitaController {
     @PreAuthorize(Permissoes.ESCRITA_PLANEJAMENTO)
     @Operation(summary = "Excluir visita planejada", description = "Remove também todas as ações da visita.")
     public ResponseEntity<Void> excluir(@PathVariable UUID estudoId, @PathVariable UUID id) {
+        autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         visitaService.excluir(estudoId, id);
         return ResponseEntity.noContent().build();
     }
@@ -73,6 +82,7 @@ public class VisitaController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cadastrar ação (procedimento) em uma visita")
     public AcaoResponse criarAcao(@PathVariable UUID visitaId, @Valid @RequestBody AcaoRequest dados) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaPrevista(visitaId), Operacao.ESCREVER_PLANEJAMENTO);
         return visitaService.criarAcao(visitaId, dados);
     }
 
@@ -81,6 +91,7 @@ public class VisitaController {
     @Operation(summary = "Atualizar ação de uma visita")
     public AcaoResponse atualizarAcao(@PathVariable UUID visitaId, @PathVariable UUID id,
             @Valid @RequestBody AcaoRequest dados) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaPrevista(visitaId), Operacao.ESCREVER_PLANEJAMENTO);
         return visitaService.atualizarAcao(visitaId, id, dados);
     }
 
@@ -88,6 +99,7 @@ public class VisitaController {
     @PreAuthorize(Permissoes.ESCRITA_PLANEJAMENTO)
     @Operation(summary = "Excluir ação de uma visita")
     public ResponseEntity<Void> excluirAcao(@PathVariable UUID visitaId, @PathVariable UUID id) {
+        autorizacao.exigir(autorizacao.estudoDaVisitaPrevista(visitaId), Operacao.ESCREVER_PLANEJAMENTO);
         visitaService.excluirAcao(visitaId, id);
         return ResponseEntity.noContent().build();
     }
