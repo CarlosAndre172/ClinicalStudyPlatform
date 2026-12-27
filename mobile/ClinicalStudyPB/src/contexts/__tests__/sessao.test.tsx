@@ -86,6 +86,44 @@ describe('SessaoProvider', () => {
     expect(mockToken).toBeNull();
   });
 
+  it('T175 · a conta de dois papéis (perfil PESQUISADOR, vínculo PARTICIPANTE) entra no app (RQ-T175-08)', async () => {
+    jest.spyOn(cliente.autenticacaoApi, 'usuarioAtual').mockResolvedValue({
+      id: 'u2',
+      nome: 'Pessoa Ípsilon (Ficticia)',
+      email: 'demo.doispapeis@clinicalstudy.test',
+      perfil: 'PESQUISADOR',
+      vinculos: [
+        { estudoId: 'a', estudoTitulo: 'Demo - Papéis por estudo A', papel: 'PESQUISADOR' },
+        { estudoId: 'b', estudoTitulo: 'Demo - Papéis por estudo B', papel: 'PARTICIPANTE' },
+      ],
+    });
+    const { result } = await montar();
+
+    await act(async () => {
+      await result.current.entrar(EMAIL, SENHA);
+    });
+
+    expect(result.current.usuario?.email).toBe('demo.doispapeis@clinicalstudy.test');
+    expect(mockToken).toBe('token-de-mock');
+  });
+
+  it('T175 · pesquisador só com vínculos PESQUISADOR é recusado com a mensagem clara (RQ-T175-08)', async () => {
+    jest.spyOn(cliente.autenticacaoApi, 'usuarioAtual').mockResolvedValue({
+      id: 'u3',
+      nome: 'Pesquisador',
+      email: 'pesquisador@clinicalstudy.test',
+      perfil: 'PESQUISADOR',
+      vinculos: [{ estudoId: 'a', estudoTitulo: 'Estudo A', papel: 'PESQUISADOR' }],
+    });
+    const { result } = await montar();
+
+    const falha = await tentarEntrar(() => result.current.entrar(EMAIL, SENHA));
+
+    expect(falha?.message).toBe('Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.');
+    expect(result.current.usuario).toBeNull();
+    expect(mockToken).toBeNull();
+  });
+
   it('descarta o token rejeitado pela API (401) na restauração', async () => {
     mockToken = 'token-expirado';
 
@@ -128,7 +166,7 @@ describe('SessaoProvider', () => {
 
     const falha = await tentarEntrar(() => result.current.entrar(EMAIL, SENHA));
 
-    expect(falha?.message).toBe('Este aplicativo é exclusivo para participantes. Use a aplicação web.');
+    expect(falha?.message).toBe('Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.');
 
     expect(result.current.usuario).toBeNull();
     expect(mockToken).toBeNull();
@@ -176,7 +214,7 @@ describe('SessaoProvider', () => {
     const falha = (await tentarEntrar(() => result.current.entrar(email, SENHA))) as cliente.ErroApi | null;
 
     expect(falha?.codigo).toBe(cliente.CODIGO_PERFIL_NAO_PARTICIPANTE);
-    expect(falha?.message).toBe('Este aplicativo é exclusivo para participantes. Use a aplicação web.');
+    expect(falha?.message).toBe('Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.');
     expect(result.current.usuario).toBeNull();
     expect(mockToken).toBeNull();
   });
@@ -239,7 +277,7 @@ describe('SessaoProvider', () => {
     }
 
     await waitFor(() => expect(result.current.usuario).toBeNull());
-    expect(result.current.aviso).toBe('Este aplicativo é exclusivo para participantes. Use a aplicação web.');
+    expect(result.current.aviso).toBe('Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.');
     expect(mockToken).toBeNull();
   });
 

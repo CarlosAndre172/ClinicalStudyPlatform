@@ -156,6 +156,82 @@ export interface components {
             /** Format: date-time */
             criadoEm: string;
         };
+        /**
+         * @description Papel da conta em um estudo, no login e em `GET /api/auth/me` (T175).
+         * @example {
+         *       "estudoId": "d8500000-0000-4000-8000-000000003302",
+         *       "estudoTitulo": "Demo - Papéis por estudo B",
+         *       "papel": "PARTICIPANTE"
+         *     }
+         */
+        VinculoDaSessao: {
+            /** Format: uuid */
+            estudoId: string;
+            estudoTitulo: string;
+            papel: components["schemas"]["PapelVinculo"];
+        };
+        /**
+         * @description Resposta de `POST /api/auth/login` (operação da Sprint 1, sem caminho neste arquivo). A T175 acrescentou
+         *     `perfil` e `vinculos`, ordenados por título; administrador e coordenador recebem `vinculos: []`.
+         * @example {
+         *       "token": "eyJhbGciOiJIUzI1NiJ9...",
+         *       "tipo": "Bearer",
+         *       "perfil": "PESQUISADOR",
+         *       "vinculos": [
+         *         {
+         *           "estudoId": "d8500000-0000-4000-8000-000000003301",
+         *           "estudoTitulo": "Demo - Papéis por estudo A",
+         *           "papel": "PESQUISADOR"
+         *         },
+         *         {
+         *           "estudoId": "d8500000-0000-4000-8000-000000003302",
+         *           "estudoTitulo": "Demo - Papéis por estudo B",
+         *           "papel": "PARTICIPANTE"
+         *         }
+         *       ]
+         *     }
+         */
+        LoginResponse: {
+            token: string;
+            /** @example Bearer */
+            tipo: string;
+            /** @enum {string} */
+            perfil: "ADMINISTRADOR" | "PESQUISADOR" | "COORDENADOR" | "PARTICIPANTE";
+            vinculos: components["schemas"]["VinculoDaSessao"][];
+        };
+        /**
+         * @description Resposta de `GET /api/auth/me` (operação da Sprint 1, sem caminho neste arquivo): os campos de
+         *     `UsuarioResponse` mais `vinculos` (T175). Nunca traz senha nem hash.
+         * @example {
+         *       "id": "d8500000-0000-4000-8000-000000003390",
+         *       "nome": "Pessoa Ípsilon (Ficticia)",
+         *       "email": "demo.doispapeis@clinicalstudy.test",
+         *       "perfil": "PESQUISADOR",
+         *       "ativo": true,
+         *       "vinculos": [
+         *         {
+         *           "estudoId": "d8500000-0000-4000-8000-000000003301",
+         *           "estudoTitulo": "Demo - Papéis por estudo A",
+         *           "papel": "PESQUISADOR"
+         *         },
+         *         {
+         *           "estudoId": "d8500000-0000-4000-8000-000000003302",
+         *           "estudoTitulo": "Demo - Papéis por estudo B",
+         *           "papel": "PARTICIPANTE"
+         *         }
+         *       ]
+         *     }
+         */
+        MinhaSessaoResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            email: string;
+            /** @enum {string} */
+            perfil: "ADMINISTRADOR" | "PESQUISADOR" | "COORDENADOR" | "PARTICIPANTE";
+            ativo: boolean;
+            vinculos: components["schemas"]["VinculoDaSessao"][];
+        };
         /** @description Formato único de erro da API. O status HTTP identifica a classe do erro: 400 validação ou regra de formato, 401 sem token, 403 perfil sem permissão, 404 recurso inexistente, 409 regra de negócio violada (sempre com "codigo"). */
         Erro: {
             /** @description Mensagem em português. Em erro de validação (400) vem no formato "campo: mensagem". */

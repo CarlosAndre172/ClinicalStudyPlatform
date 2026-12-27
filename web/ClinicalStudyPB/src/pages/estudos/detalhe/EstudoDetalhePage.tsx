@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router'
 import { solicitacoesApi } from '../../../api/solicitacoes'
+import { papelNoEstudo, papelNoEstudoCarregado } from '../../../contexts/papeis'
 import { useUsuarioLogado } from '../../../contexts/sessao'
+import { AcessoNegadoPage } from '../../AcessoNegadoPage'
 import { useCarregamento } from '../../../hooks/useCarregamento'
 import { estudosApi } from '../../../services/recursos'
 import { rotulosStatus } from '../../../types/estudo'
-import { abasDoPerfil, type AbaEstudo } from './abas'
+import { abasDoPapel, type AbaEstudo } from './abas'
 import type { EstudoDetalheContexto } from './contexto'
 import { IndicadorEstado } from './IndicadorEstado'
 import './estudoDetalhe.css'
@@ -52,6 +54,21 @@ export function EstudoDetalhePage() {
   }
 
   if (!estudo) {
+    // RF31 (T175, RQ-T175-06/07): a API responde 404 a quem não tem papel de leitura no estudo (T173)
+    if (statusErro === 404) {
+      const papel = papelNoEstudo(usuario, estudoId)
+      if (papel === 'PARTICIPANTE') {
+        const titulo = usuario.vinculos?.find((v) => v.estudoId === estudoId)?.estudoTitulo
+        return (
+          <AcessoNegadoPage
+            mensagem={`No estudo ${titulo ? `"${titulo}"` : 'aberto'} você participa pelo aplicativo do participante. A web mostra só os estudos em que você pesquisa ou coordena.`}
+          />
+        )
+      }
+      if (papel === null && usuario.perfil === 'PESQUISADOR') {
+        return <AcessoNegadoPage mensagem="Você não tem papel neste estudo. Peça ao administrador para vincular a sua conta." />
+      }
+    }
     // 404 para UUID inexistente e 400 para UUID inválido digitado na URL
     const naoEncontrado = statusErro === 404 || statusErro === 400
     return (
@@ -69,7 +86,8 @@ export function EstudoDetalhePage() {
     )
   }
 
-  const contexto: EstudoDetalheContexto = { estudo, recarregar, atualizarPendentes }
+  const papel = papelNoEstudoCarregado(usuario, estudo.id)
+  const contexto: EstudoDetalheContexto = { estudo, recarregar, atualizarPendentes, papel }
 
   return (
     <>
@@ -77,7 +95,7 @@ export function EstudoDetalhePage() {
         <Link to="/estudos" className="botao botao--secundario botao--pequeno" aria-label="Voltar para a lista de estudos">
           ← Voltar
         </Link>
-        {usuario.perfil === 'PESQUISADOR' && (
+        {papel === 'PESQUISADOR' && (
           <Link to={`/estudos/${estudo.id}/editar`} className="botao botao--secundario botao--pequeno">
             Editar dados
           </Link>
@@ -95,7 +113,7 @@ export function EstudoDetalhePage() {
 
       <nav className="abas" aria-label="Seções do estudo">
         <ul>
-          {abasDoPerfil(usuario.perfil).map((aba) => (
+          {abasDoPapel(papel).map((aba) => (
             <li key={aba.caminho}>
               <NavLink to={aba.caminho} className="abas__link">
                 {rotuloDaAba(aba, pendentes)}

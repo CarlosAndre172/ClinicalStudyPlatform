@@ -22,6 +22,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.LoginResponse;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.MinhaSessaoResponse;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.VinculoDaSessao;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VinculoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VinculoResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.PapelVinculo;
@@ -197,6 +200,22 @@ class ContratoOpenApiSprint5Test {
                 .containsExactlyInAnyOrderElementsOf(camposDoRecord(VinculoResponse.class));
         assertThat(CONTRATO.schema("PapelVinculo").get("enum"))
                 .isEqualTo(Arrays.stream(PapelVinculo.values()).map(Enum::name).toList());
+    }
+
+    @Test
+    @DisplayName("T175 RQ-03: LoginResponse, MinhaSessaoResponse e VinculoDaSessao batem com os records")
+    void dtosDaSessaoBatemComOsRecords() {
+        Map<String, Class<? extends Record>> schemas = Map.of("LoginResponse", LoginResponse.class,
+                "MinhaSessaoResponse", MinhaSessaoResponse.class, "VinculoDaSessao", VinculoDaSessao.class);
+        schemas.forEach((schema, record) -> {
+            assertThat(CONTRATO.campos(schema).keySet()).as(schema).containsExactlyElementsOf(camposDoRecord(record));
+            assertThat(CONTRATO.obrigatorios(schema)).as("obrigatórios de " + schema)
+                    .containsExactlyInAnyOrderElementsOf(camposDoRecord(record));
+            assertThat(mapa(CONTRATO.schema(schema).get("example")).keySet()).as("exemplo de " + schema)
+                    .containsExactlyInAnyOrderElementsOf(camposDoRecord(record));
+        });
+        assertThat(mapa(mapa(CONTRATO.campos("MinhaSessaoResponse").get("vinculos")).get("items")).get("$ref"))
+                .isEqualTo(referencia("VinculoDaSessao"));
     }
 
     @Test

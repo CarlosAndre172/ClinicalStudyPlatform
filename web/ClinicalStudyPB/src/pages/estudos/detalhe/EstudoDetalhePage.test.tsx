@@ -8,7 +8,7 @@ import { SessaoContext, type Sessao } from '../../../contexts/sessao'
 import { rotas } from '../../../routes/router'
 import { estudosApi } from '../../../services/recursos'
 import type { Estudo } from '../../../types/estudo'
-import type { PerfilUsuario } from '../../../types/usuario'
+import type { PerfilUsuario, VinculoDaSessao } from '../../../types/usuario'
 
 // A API é substituída por dublês; as rotas, os guards e o layout são os reais
 vi.mock('../../../services/recursos', () => ({
@@ -66,9 +66,9 @@ function erroHttp(status: number, mensagem: string): AxiosError {
   return new AxiosError(mensagem, 'ERR_BAD_REQUEST', undefined, undefined, resposta)
 }
 
-function renderizar(perfil: PerfilUsuario, caminho: string) {
+function renderizar(perfil: PerfilUsuario, caminho: string, vinculos?: VinculoDaSessao[]) {
   const sessao: Sessao = {
-    usuario: { id: 'u-1', nome: 'Usuário de Teste', email: 'teste@clinicalstudy.test', perfil },
+    usuario: { id: 'u-1', nome: 'Usuário de Teste', email: 'teste@clinicalstudy.test', perfil, vinculos },
     carregando: false,
     entrar: vi.fn(),
     sair: vi.fn(),
@@ -238,12 +238,43 @@ describe('EstudoDetalhePage', () => {
 
   it('mostra erro quando o estudo não existe', async () => {
     buscar.mockRejectedValue(erroHttp(404, `Estudo não encontrado: ${estudo.id}`))
-    renderizar('PESQUISADOR', `/estudos/${estudo.id}`)
+    renderizar('COORDENADOR', `/estudos/${estudo.id}`)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Estudo não encontrado' })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('O estudo solicitado não existe ou foi excluído.')
     expect(screen.queryByRole('navigation', { name: 'Seções do estudo' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar para estudos' })).toHaveAttribute('href', '/estudos')
+  })
+
+  // ---- RF31 (T175, RQ-T175-06 e 07) ----
+
+  it('pesquisador sem papel no estudo (404 da API) cai em "Acesso negado", sem abas', async () => {
+    buscar.mockRejectedValue(erroHttp(404, `Estudo não encontrado: ${estudo.id}`))
+    renderizar('PESQUISADOR', `/estudos/${estudo.id}`, [])
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Acesso negado' })).toBeInTheDocument()
+    expect(screen.getByText(/não tem papel neste estudo/)).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Seções do estudo' })).not.toBeInTheDocument()
+  })
+
+  it('conta de dois papéis no estudo em que participa: nota do aplicativo, sem abas', async () => {
+    buscar.mockRejectedValue(erroHttp(404, `Estudo não encontrado: ${estudo.id}`))
+    renderizar('PESQUISADOR', `/estudos/${estudo.id}`, [
+      { estudoId: estudo.id, estudoTitulo: 'Estudo B', papel: 'PARTICIPANTE' },
+    ])
+
+    expect(await screen.findByText(/No estudo "Estudo B" você participa pelo aplicativo/)).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Seções do estudo' })).not.toBeInTheDocument()
+  })
+
+  it('conta de dois papéis no estudo em que pesquisa: abas do pesquisador', async () => {
+    renderizar('PESQUISADOR', `/estudos/${estudo.id}`, [
+      { estudoId: estudo.id, estudoTitulo: estudo.titulo, papel: 'PESQUISADOR' },
+      { estudoId: 'outro', estudoTitulo: 'Estudo B', papel: 'PARTICIPANTE' },
+    ])
+
+    expect(await screen.findByRole('navigation', { name: 'Seções do estudo' })).toBeInTheDocument()
+    expect(rotulosDasAbas()).toContain('Critérios')
   })
 
   it('mostra a mensagem da API quando a falha não é de estudo inexistente', async () => {

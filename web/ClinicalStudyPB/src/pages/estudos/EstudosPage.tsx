@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
+import { estudosComoParticipante } from '../../contexts/papeis'
 import { useUsuarioLogado } from '../../contexts/sessao'
 import { useCarregamento } from '../../hooks/useCarregamento'
 import { extrairErro } from '../../services/erros'
@@ -39,6 +40,12 @@ export function EstudosPage() {
         )}
       </div>
       {!podeGerenciar && <p className="texto-suave">Seu perfil tem acesso apenas para consulta.</p>}
+      {/* RF31 (T175, RQ-T175-07): a web não abre a visão do participante */}
+      {estudosComoParticipante(usuario).map((vinculo) => (
+        <p key={vinculo.estudoId} className="alerta" role="note">
+          No estudo "{vinculo.estudoTitulo}" você participa pelo aplicativo do participante.
+        </p>
+      ))}
 
       {(erro || erroAcao) && (
         <p className="alerta alerta--erro" role="alert">

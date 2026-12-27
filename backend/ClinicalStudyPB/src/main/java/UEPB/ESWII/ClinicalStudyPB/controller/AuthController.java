@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.LoginRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.LoginResponse;
-import UEPB.ESWII.ClinicalStudyPB.controller.dto.UsuarioResponse;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.MinhaSessaoResponse;
 import UEPB.ESWII.ClinicalStudyPB.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -38,7 +38,8 @@ public class AuthController {
     @PostMapping("/login")
     @Operation(
             summary = "Autenticar usuário",
-            description = "Valida as credenciais informadas (e-mail e senha) e retorna um Bearer Token JWT para consumo da API.")
+            description = "Valida as credenciais informadas (e-mail e senha) e retorna um Bearer Token JWT, o perfil "
+                    + "global e os vínculos por estudo (RF31).")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Credenciais válidas e token gerado com sucesso"),
             @ApiResponse(responseCode = "400", description = "Corpo da requisição inválido ou campos obrigatórios ausentes"),
@@ -52,12 +53,13 @@ public class AuthController {
     @GetMapping("/me")
     @Operation(
             summary = "Consultar usuário autenticado",
-            description = "Retorna os dados do usuário dono do token (nome, e-mail e perfil). Usado pela web e pelo mobile após o login.")
+            description = "Retorna os dados do usuário dono do token (nome, e-mail, perfil) e os vínculos por estudo "
+                    + "(RF31). Usado pela web e pelo mobile após o login.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Dados do usuário autenticado"),
             @ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado")
     })
-    public UsuarioResponse usuarioAutenticado(@AuthenticationPrincipal Jwt jwt) {
-        return UsuarioResponse.de(authService.buscarUsuarioAutenticado(UUID.fromString(jwt.getSubject())));
+    public MinhaSessaoResponse usuarioAutenticado(@AuthenticationPrincipal Jwt jwt) {
+        return authService.sessao(UUID.fromString(jwt.getSubject()));
     }
 }

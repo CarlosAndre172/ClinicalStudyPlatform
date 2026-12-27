@@ -86,7 +86,10 @@ class AuthenticationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.tipo").value("Bearer"))
-                .andExpect(jsonPath("$.perfil").doesNotExist())
+                // RF31 (T175): perfil global e vínculos; o administrador tem papel global, sem vínculos
+                .andExpect(jsonPath("$.perfil").value("ADMINISTRADOR"))
+                .andExpect(jsonPath("$.vinculos").isArray())
+                .andExpect(jsonPath("$.vinculos").isEmpty())
                 .andExpect(jsonPath("$.senha").doesNotExist());
     }
 
