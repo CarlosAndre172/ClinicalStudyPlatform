@@ -28,6 +28,9 @@ public interface CandidatoRepository extends JpaRepository<Candidato, UUID> {
     long countByEstudoId(UUID estudoId);
 
     /** Há candidato ligado a esta conta (relação um para um, T111). */
+    /** RF31 (T171): a mesma conta pode ter candidato em estudos diferentes, mas um só por estudo. */
+    boolean existsByUsuarioIdAndEstudoId(UUID usuarioId, UUID estudoId);
+
     boolean existsByUsuarioId(UUID usuarioId);
 
     /**
