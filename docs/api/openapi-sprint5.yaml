@@ -339,6 +339,109 @@ components:
         papel: PESQUISADOR
         criadoPorNome: Administrador Demo
         criadoEm: '2027-01-04T09:00:00-03:00'
+    VinculoDaSessao:
+      type: object
+      description: Papel da conta em um estudo, no login e em `GET /api/auth/me` (T175).
+      required:
+      - estudoId
+      - estudoTitulo
+      - papel
+      properties:
+        estudoId:
+          type: string
+          format: uuid
+        estudoTitulo:
+          type: string
+        papel:
+          $ref: '#/components/schemas/PapelVinculo'
+      example:
+        estudoId: d8500000-0000-4000-8000-000000003302
+        estudoTitulo: Demo - Papéis por estudo B
+        papel: PARTICIPANTE
+    LoginResponse:
+      type: object
+      description: |-
+        Resposta de `POST /api/auth/login` (operação da Sprint 1, sem caminho neste arquivo). A T175 acrescentou
+        `perfil` e `vinculos`, ordenados por título; administrador e coordenador recebem `vinculos: []`.
+      required:
+      - token
+      - tipo
+      - perfil
+      - vinculos
+      properties:
+        token:
+          type: string
+        tipo:
+          type: string
+          example: Bearer
+        perfil:
+          type: string
+          enum:
+          - ADMINISTRADOR
+          - PESQUISADOR
+          - COORDENADOR
+          - PARTICIPANTE
+        vinculos:
+          type: array
+          items:
+            $ref: '#/components/schemas/VinculoDaSessao'
+      example:
+        token: eyJhbGciOiJIUzI1NiJ9...
+        tipo: Bearer
+        perfil: PESQUISADOR
+        vinculos:
+        - estudoId: d8500000-0000-4000-8000-000000003301
+          estudoTitulo: Demo - Papéis por estudo A
+          papel: PESQUISADOR
+        - estudoId: d8500000-0000-4000-8000-000000003302
+          estudoTitulo: Demo - Papéis por estudo B
+          papel: PARTICIPANTE
+    MinhaSessaoResponse:
+      type: object
+      description: |-
+        Resposta de `GET /api/auth/me` (operação da Sprint 1, sem caminho neste arquivo): os campos de
+        `UsuarioResponse` mais `vinculos` (T175). Nunca traz senha nem hash.
+      required:
+      - id
+      - nome
+      - email
+      - perfil
+      - ativo
+      - vinculos
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        email:
+          type: string
+        perfil:
+          type: string
+          enum:
+          - ADMINISTRADOR
+          - PESQUISADOR
+          - COORDENADOR
+          - PARTICIPANTE
+        ativo:
+          type: boolean
+        vinculos:
+          type: array
+          items:
+            $ref: '#/components/schemas/VinculoDaSessao'
+      example:
+        id: d8500000-0000-4000-8000-000000003390
+        nome: Pessoa Ípsilon (Ficticia)
+        email: demo.doispapeis@clinicalstudy.test
+        perfil: PESQUISADOR
+        ativo: true
+        vinculos:
+        - estudoId: d8500000-0000-4000-8000-000000003301
+          estudoTitulo: Demo - Papéis por estudo A
+          papel: PESQUISADOR
+        - estudoId: d8500000-0000-4000-8000-000000003302
+          estudoTitulo: Demo - Papéis por estudo B
+          papel: PARTICIPANTE
     Erro:
       type: object
       description: 'Formato único de erro da API. O status HTTP identifica a classe do erro: 400 validação ou regra

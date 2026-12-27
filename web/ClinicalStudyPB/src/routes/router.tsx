@@ -13,7 +13,6 @@ import { FichaParticipantePage } from '../pages/estudos/detalhe/acompanhamento/F
 import { FichaCandidatoPage } from '../pages/estudos/detalhe/candidato/FichaCandidatoPage'
 import { RelatorioPage } from '../pages/estudos/detalhe/relatorio/RelatorioPage'
 import { AbaSolicitacoes } from '../pages/estudos/detalhe/solicitacoes/AbaSolicitacoes'
-import { perfisDaAba } from '../pages/estudos/detalhe/abas'
 import { EstudoDetalhePage } from '../pages/estudos/detalhe/EstudoDetalhePage'
 import { EstudoFormPage } from '../pages/estudos/EstudoFormPage'
 import { EstudosPage } from '../pages/estudos/EstudosPage'
@@ -24,7 +23,7 @@ import { UsuarioFormPage } from '../pages/usuarios/UsuarioFormPage'
 import { UsuariosPage } from '../pages/usuarios/UsuariosPage'
 import { VinculosDoUsuario } from '../pages/usuarios/VinculosDoUsuario'
 import { perfisDaRota } from './navegacao'
-import { RequerAutenticacao, RequerPerfil } from './RotaProtegida'
+import { RequerAutenticacao, RequerPapelNaAba, RequerPerfil } from './RotaProtegida'
 
 // Exportadas para os testes montarem a mesma árvore com createMemoryRouter
 export const rotas: RouteObject[] = [
@@ -74,50 +73,50 @@ export const rotas: RouteObject[] = [
               {
                 path: 'resumo',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('resumo')}>
+                  <RequerPapelNaAba aba="resumo">
                     <AbaResumo />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               {
                 path: 'criterios',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('criterios')}>
+                  <RequerPapelNaAba aba="criterios">
                     <AbaCriterios />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               {
                 path: 'visitas',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('visitas')}>
+                  <RequerPapelNaAba aba="visitas">
                     <AbaVisitas />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               {
                 path: 'candidatos',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('candidatos')}>
+                  <RequerPapelNaAba aba="candidatos">
                     <AbaCandidatos />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               // Ficha do candidato (T52); recebe as seções de avaliação, consentimento e inclusão
               {
                 path: 'candidatos/:candidatoId',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('candidatos')}>
+                  <RequerPapelNaAba aba="candidatos">
                     <FichaCandidatoPage />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               {
                 path: 'participantes',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('participantes')}>
+                  <RequerPapelNaAba aba="participantes">
                     <AbaParticipantes />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               // Agendamento de visitas (RF12, T77): agenda do estudo, ficha de agendamento e tela da visita.
@@ -125,18 +124,18 @@ export const rotas: RouteObject[] = [
               {
                 path: 'agenda',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('agenda')}>
+                  <RequerPapelNaAba aba="agenda">
                     <AbaAgenda />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               // Solicitações do participante (RF19/RF20, T132): coordenador atende/recusa; pesquisador só consulta
               {
                 path: 'solicitacoes',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('solicitacoes')}>
+                  <RequerPapelNaAba aba="solicitacoes">
                     <AbaSolicitacoes />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               // Relatório de recrutamento e acompanhamento (RF22, T154): aberto pelo botão do painel, sem aba própria;
@@ -152,26 +151,26 @@ export const rotas: RouteObject[] = [
               {
                 path: 'participantes/:participacaoId/agendamento',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('participantes')}>
+                  <RequerPapelNaAba aba="participantes">
                     <AgendamentoParticipantePage />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               {
                 path: 'participantes/:participacaoId/visitas/:visitaAgendadaId',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('participantes')}>
+                  <RequerPapelNaAba aba="participantes">
                     <VisitaAgendadaPage />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
               // Ficha do participante com o histórico (T97, RF15): pesquisador e coordenador, somente leitura
               {
                 path: 'participantes/:participacaoId',
                 element: (
-                  <RequerPerfil perfis={perfisDaAba('participantes')}>
+                  <RequerPapelNaAba aba="participantes">
                     <FichaParticipantePage />
-                  </RequerPerfil>
+                  </RequerPapelNaAba>
                 ),
               },
             ],

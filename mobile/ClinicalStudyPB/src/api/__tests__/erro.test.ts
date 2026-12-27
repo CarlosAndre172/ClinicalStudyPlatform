@@ -56,7 +56,7 @@ describe('mensagemDoLogin (T110, RQ-T110-03 e 05)', () => {
   it('explica a recusa de perfil que não é participante', () => {
     const erro = new ErroApi('qualquer texto', { codigo: CODIGO_PERFIL_NAO_PARTICIPANTE });
 
-    expect(mensagemDoLogin(erro)).toBe('Este aplicativo é exclusivo para participantes. Use a aplicação web.');
+    expect(mensagemDoLogin(erro)).toBe('Esta conta não participa de nenhum estudo. Peça ao coordenador para vinculá-la.');
   });
 
   it('explica a falha de rede sem mostrar a URL da API', () => {

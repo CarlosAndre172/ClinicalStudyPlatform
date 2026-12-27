@@ -32,3 +32,9 @@ export function perfisDaAba(caminho: string): PerfilUsuario[] {
   }
   return aba.perfis
 }
+
+// RF31 (T175): abas pelo papel no estudo aberto (o participante não tem aba na web)
+export function abasDoPapel(papel: 'COORDENADOR' | 'PESQUISADOR' | 'PARTICIPANTE' | null): AbaEstudo[] {
+  if (papel === null || papel === 'PARTICIPANTE') return []
+  return abasDoPerfil(papel)
+}

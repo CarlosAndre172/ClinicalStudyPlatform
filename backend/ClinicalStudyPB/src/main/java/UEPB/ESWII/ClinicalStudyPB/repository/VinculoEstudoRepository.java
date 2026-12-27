@@ -54,4 +54,12 @@ public interface VinculoEstudoRepository extends JpaRepository<VinculoEstudo, UU
     @Query("select v from VinculoEstudo v join fetch v.usuario join fetch v.estudo left join fetch v.criadoPor "
             + "where v.id = :id")
     Optional<VinculoEstudo> buscarCompleto(@Param("id") UUID id);
+
+    /**
+     * Vínculos da sessão (login e /api/auth/me, T175) por projeção, sem carregar entidades: o login não deixa estudos
+     * no contexto de persistência de quem o chama.
+     */
+    @Query("select new UEPB.ESWII.ClinicalStudyPB.controller.dto.VinculoDaSessao(v.estudo.id, v.estudo.titulo, v.papel) "
+            + "from VinculoEstudo v where v.usuario.id = :usuarioId order by v.estudo.titulo, v.estudo.id")
+    List<UEPB.ESWII.ClinicalStudyPB.controller.dto.VinculoDaSessao> vinculosDaSessao(@Param("usuarioId") UUID usuarioId);
 }
