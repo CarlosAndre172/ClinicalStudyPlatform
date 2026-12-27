@@ -136,3 +136,7 @@ Na prática, a camada 1 já barra a maior parte das combinações de 403 (por ex
 | `GET /api/contas-participante/disponiveis` | perfil COORDENADOR |
 | `/api/usuarios/**`, `/api/usuarios/{usuarioId}/vinculos`, `DELETE /api/vinculos/{vinculoId}` (T174) | `Permissoes.ADMINISTRACAO` |
 | `/api/auth/**` | público (login) ou autenticado (`/me`) |
+
+### Conta desativada (T176)
+
+Antes das duas camadas, toda requisição autenticada confere se a conta do token existe e está ativa (`SecurityConfig.somenteContaAtiva`). A conta desativada recebe **401** já na requisição seguinte, com o mesmo token, em qualquer endpoint. O vínculo removido vale do mesmo jeito: a camada 2 lê os vínculos no banco a cada requisição.

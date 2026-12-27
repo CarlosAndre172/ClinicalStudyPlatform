@@ -86,6 +86,41 @@ describe('SessaoProvider', () => {
     expect(mockToken).toBeNull();
   });
 
+  it('T176 · a sessão da conta de dois papéis sobrevive à reabertura do app (token salvo, RQ-T176-07)', async () => {
+    mockToken = 'token-de-mock';
+    jest.spyOn(cliente.autenticacaoApi, 'usuarioAtual').mockResolvedValue({
+      id: 'u2',
+      nome: 'Pessoa de dois papéis',
+      email: 'dois.papeis@clinicalstudy.test',
+      perfil: 'PESQUISADOR',
+      vinculos: [
+        { estudoId: 'a', estudoTitulo: 'Estudo A', papel: 'PESQUISADOR' },
+        { estudoId: 'b', estudoTitulo: 'Estudo B', papel: 'PARTICIPANTE' },
+      ],
+    });
+
+    const { result } = await montar();
+
+    expect(result.current.usuario?.email).toBe('dois.papeis@clinicalstudy.test');
+    expect(mockToken).toBe('token-de-mock');
+  });
+
+  it('T176 · vínculo PARTICIPANTE removido: a reabertura descarta o token (RQ-T176-05 e 07)', async () => {
+    mockToken = 'token-de-mock';
+    jest.spyOn(cliente.autenticacaoApi, 'usuarioAtual').mockResolvedValue({
+      id: 'u2',
+      nome: 'Pessoa de dois papéis',
+      email: 'dois.papeis@clinicalstudy.test',
+      perfil: 'PESQUISADOR',
+      vinculos: [{ estudoId: 'a', estudoTitulo: 'Estudo A', papel: 'PESQUISADOR' }],
+    });
+
+    const { result } = await montar();
+
+    expect(result.current.usuario).toBeNull();
+    expect(mockToken).toBeNull();
+  });
+
   it('T175 · a conta de dois papéis (perfil PESQUISADOR, vínculo PARTICIPANTE) entra no app (RQ-T175-08)', async () => {
     jest.spyOn(cliente.autenticacaoApi, 'usuarioAtual').mockResolvedValue({
       id: 'u2',

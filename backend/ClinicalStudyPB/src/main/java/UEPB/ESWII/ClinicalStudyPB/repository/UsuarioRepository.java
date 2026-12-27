@@ -17,6 +17,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Optional<Usuario> findByEmail(String email);
     long countByPerfilAndAtivoTrue(PerfilUsuario perfil);
 
+    /** RF31 (T176, RQ-T176-05): a conta do token ainda existe e está ativa. */
+    boolean existsByIdAndAtivoTrue(UUID id);
+
     /** Contas de participante ativas que ainda não pertencem a nenhum candidato, por nome (T111, RQ-T111-07). */
     @Query("select new UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaParticipanteResponse(u.id, u.nome, u.email) "
             + "from Usuario u where u.perfil = UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario.PARTICIPANTE "

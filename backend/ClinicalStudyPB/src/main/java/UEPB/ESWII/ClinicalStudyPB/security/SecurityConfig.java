@@ -2,6 +2,7 @@ package UEPB.ESWII.ClinicalStudyPB.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -9,7 +10,11 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -18,6 +23,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -39,6 +45,7 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 
 import UEPB.ESWII.ClinicalStudyPB.config.OpenApiConfig;
+import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
 
 /**
  * Configuração central do Spring Security (T19 — Task 3060).
@@ -71,7 +78,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UsuarioRepository usuarios) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
@@ -83,7 +90,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(somenteContaAtiva(jwtAuthenticationConverter(), usuarios)))
                 );
 
         return http.build();
@@ -134,6 +141,27 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
         return converter;
+    }
+
+    /**
+     * RF31 (T176, RQ-T176-05): a conta desativada perde o acesso na requisição seguinte, com o mesmo token. O token é
+     * stateless; por isso cada requisição autenticada confere se a conta do {@code sub} ainda existe e está ativa. Sem
+     * isso, o token emitido antes da desativação valeria até expirar. A recusa é 401, como um token inválido.
+     */
+    static Converter<Jwt, AbstractAuthenticationToken> somenteContaAtiva(JwtAuthenticationConverter base,
+            UsuarioRepository usuarios) {
+        return jwt -> {
+            UUID conta;
+            try {
+                conta = UUID.fromString(jwt.getSubject());
+            } catch (IllegalArgumentException | NullPointerException e) {
+                throw new BadCredentialsException("Token sem conta válida.");
+            }
+            if (!usuarios.existsByIdAndAtivoTrue(conta)) {
+                throw new DisabledException("Conta desativada ou inexistente.");
+            }
+            return base.convert(jwt);
+        };
     }
 
     private byte[] obterBytesDoSegredo() {

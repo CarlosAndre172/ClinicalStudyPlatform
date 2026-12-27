@@ -1,12 +1,15 @@
 package UEPB.ESWII.ClinicalStudyPB;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,7 +20,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.UsuarioAtualizacaoRequest;
+import UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario;
 import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
+import UEPB.ESWII.ClinicalStudyPB.service.RegraNegocioException;
+import UEPB.ESWII.ClinicalStudyPB.service.UsuarioService;
 import UEPB.ESWII.ClinicalStudyPB.support.TokenDeTeste;
 
 /**
@@ -43,6 +50,9 @@ class RegrasDeContaIntegrationTest {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private UsuarioService usuarioService;
 
     private String admin() throws Exception {
         return TokenDeTeste.bearer(mockMvc, TokenDeTeste.ADMIN);
@@ -111,16 +121,19 @@ class RegrasDeContaIntegrationTest {
                         .content(atualizacao(TokenDeTeste.ADMIN, "ADMINISTRADOR", false)))
                 .andExpect(status().isOk());
 
-        // O único ativo (o segundo) não pode ser removido por outro administrador inativo/ausente:
-        // simulamos com o token do primeiro, ainda válido até expirar
+        // RF31 (T176, RQ-T176-05): o token do primeiro, emitido antes da desativação, deixou de valer (401). Antes da
+        // T176 este teste usava esse token para chegar à regra; agora ela é conferida direto no serviço, sem token
+        // (solicitante nulo), que é o caso em que só o serviço sabe quem é o último administrador
         mockMvc.perform(delete(USUARIOS + "/" + segundoId).header("Authorization", token))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erro").value("Deve existir ao menos um administrador ativo no sistema"));
-        mockMvc.perform(put(USUARIOS + "/" + segundoId).header("Authorization", token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(atualizacao("segundo.admin@clinicalstudy.test", "COORDENADOR", true)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erro").value("Deve existir ao menos um administrador ativo no sistema"));
+                .andExpect(status().isUnauthorized());
+        UUID segundo = UUID.fromString(segundoId);
+        assertThatThrownBy(() -> usuarioService.excluir(segundo, null))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Deve existir ao menos um administrador ativo no sistema");
+        assertThatThrownBy(() -> usuarioService.atualizar(segundo, new UsuarioAtualizacaoRequest("Segundo Admin",
+                "segundo.admin@clinicalstudy.test", null, PerfilUsuario.COORDENADOR, true), null))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Deve existir ao menos um administrador ativo no sistema");
     }
 
     @Test
