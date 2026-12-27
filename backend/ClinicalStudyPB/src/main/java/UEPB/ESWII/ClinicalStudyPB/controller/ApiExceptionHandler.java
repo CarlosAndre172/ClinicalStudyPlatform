@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import UEPB.ESWII.ClinicalStudyPB.security.AcessoNegadoException;
 import UEPB.ESWII.ClinicalStudyPB.service.ConflitoRegraException;
 import UEPB.ESWII.ClinicalStudyPB.service.ValidacaoRegraException;
 import UEPB.ESWII.ClinicalStudyPB.service.RecursoNaoEncontradoException;
@@ -31,6 +32,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> tratarAcessoNegado(AccessDeniedException ex) {
         return resposta(HttpStatus.FORBIDDEN, "ACESSO_NEGADO", "Acesso negado para o seu perfil", List.of());
+    }
+
+    /** Camada 2 (RF31, T172): a conta enxerga o estudo, mas o papel dela nele não permite a operação. */
+    @ExceptionHandler(AcessoNegadoException.class)
+    public ResponseEntity<Map<String, Object>> tratarAcessoNegadoNoEstudo(AcessoNegadoException ex) {
+        return resposta(HttpStatus.FORBIDDEN, "ACESSO_NEGADO", ex.getMessage(), List.of());
     }
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)
