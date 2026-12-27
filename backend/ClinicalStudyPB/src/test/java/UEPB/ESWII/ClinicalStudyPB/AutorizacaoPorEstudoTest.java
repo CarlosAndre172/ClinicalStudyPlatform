@@ -64,6 +64,31 @@ class AutorizacaoPorEstudoTest {
     }
 
     @Test
+    @DisplayName("T176: sem autenticação, com nome que não é id de conta ou sem estudo, o papel é NENHUM (404)")
+    void semContaValida() {
+        assertThat(autorizacao.papelDe(estudoA)).isEqualTo(PapelNoEstudo.NENHUM);
+        assertThatThrownBy(() -> autorizacao.exigir(estudoA, Operacao.LER))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("nao-e-uuid", null,
+                List.of(new SimpleGrantedAuthority("ROLE_PESQUISADOR"))));
+        assertThat(autorizacao.papelDe(estudoA)).isEqualTo(PapelNoEstudo.NENHUM);
+
+        entrarComo(pesquisador, "PESQUISADOR");
+        assertThat(autorizacao.papelDe(null)).isEqualTo(PapelNoEstudo.NENHUM);
+        assertThat(autorizacao.papelDe(estudoA)).isEqualTo(PapelNoEstudo.PESQUISADOR);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PapelNoEstudo.class, names = {"ADMINISTRADOR", "PARTICIPANTE", "NENHUM"})
+    @DisplayName("T176: na matriz, administrador, participante e quem não tem papel não fazem nenhuma operação no estudo")
+    void matrizSemOperacao(PapelNoEstudo papel) {
+        for (Operacao operacao : Operacao.values()) {
+            assertThat(AutorizacaoPorEstudo.permite(papel, operacao)).as(papel + " " + operacao).isFalse();
+        }
+    }
+
+    @Test
     @DisplayName("Coordenador lê qualquer estudo e escreve recrutamento; não escreve planejamento, resultados nem decide (403)")
     void coordenador() {
         entrarComo(COORDENADOR, "COORDENADOR");

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -275,6 +275,23 @@ describe('EstudoDetalhePage', () => {
 
     expect(await screen.findByRole('navigation', { name: 'Seções do estudo' })).toBeInTheDocument()
     expect(rotulosDasAbas()).toContain('Critérios')
+  })
+
+  it('T176 · abas por papel no mesmo estudo: pesquisadora (com botão Editar) e coordenador, cada um com as suas', async () => {
+    const vinculos: VinculoDaSessao[] = [
+      { estudoId: estudo.id, estudoTitulo: estudo.titulo, papel: 'PESQUISADOR' },
+      { estudoId: 'b', estudoTitulo: 'Estudo B', papel: 'PARTICIPANTE' },
+    ]
+    renderizar('PESQUISADOR', `/estudos/${estudo.id}`, vinculos)
+    await screen.findByRole('navigation', { name: 'Seções do estudo' })
+    expect(rotulosDasAbas()).toEqual(['Resumo', 'Critérios', 'Visitas', 'Participantes', 'Agenda', 'Solicitações'])
+    expect(screen.getByRole('link', { name: 'Editar dados' })).toBeInTheDocument()
+    cleanup()
+
+    renderizar('COORDENADOR', `/estudos/${estudo.id}`, [])
+    await screen.findByRole('navigation', { name: 'Seções do estudo' })
+    expect(rotulosDasAbas()).toEqual(['Resumo', 'Candidatos', 'Participantes', 'Agenda', 'Solicitações'])
+    expect(screen.queryByRole('link', { name: 'Editar dados' })).not.toBeInTheDocument()
   })
 
   it('mostra a mensagem da API quando a falha não é de estudo inexistente', async () => {
