@@ -333,6 +333,8 @@ class DemoSolicitacoesTest {
         jdbc.update("delete from visitas_planejadas");
         jdbc.update("delete from criterios");
         jdbc.update("delete from historico_status_estudo");
+        // T171: os vínculos por estudo (FK RESTRICT) saem antes dos estudos
+        jdbc.update("delete from vinculos_estudo");
         jdbc.update("delete from estudos");
         jdbc.update("delete from usuarios where email like 'demo.%'");
         Map<String, Integer> antes = banco.contagens();
