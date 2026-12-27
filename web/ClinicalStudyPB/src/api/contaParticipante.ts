@@ -16,6 +16,13 @@ export const contaParticipanteApi = {
   },
   vincular: async (participacaoId: string, usuarioId: string) =>
     (await api.put<ContaVinculadaResponse>(`/api/participacoes/${participacaoId}/conta`, { usuarioId })).data,
-  listarDisponiveis: async () =>
-    (await api.get<ContaParticipanteResponse[]>('/api/contas-participante/disponiveis')).data,
+  // RF31 (T174): com a participação, a API lista as contas sem vínculo no estudo dela (inclui a conta pesquisadora
+  // de outro estudo, a de dois papéis)
+  listarDisponiveis: async (participacaoId?: string) =>
+    (
+      await api.get<ContaParticipanteResponse[]>(
+        '/api/contas-participante/disponiveis',
+        participacaoId ? { params: { participacaoId } } : undefined,
+      )
+    ).data,
 }

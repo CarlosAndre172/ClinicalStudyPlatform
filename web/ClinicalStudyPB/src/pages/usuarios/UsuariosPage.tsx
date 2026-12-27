@@ -70,6 +70,13 @@ export function UsuariosPage() {
                     <Link to={`/usuarios/${usuario.id}`} className="botao botao--secundario botao--pequeno">
                       Editar
                     </Link>
+                    <Link
+                      to={`/usuarios/${usuario.id}/vinculos`}
+                      className="botao botao--secundario botao--pequeno"
+                      aria-label={`Vínculos de ${usuario.nome}`}
+                    >
+                      Vínculos
+                    </Link>
                     <button
                       type="button"
                       className="botao botao--perigo botao--pequeno"

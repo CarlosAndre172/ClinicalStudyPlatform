@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaParticipanteResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario;
@@ -22,4 +23,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
             + "and u.ativo = true and not exists (select 1 from Candidato c where c.usuario = u) "
             + "order by u.nome, u.email")
     List<ContaParticipanteResponse> listarContasDisponiveis();
+
+    /**
+     * Contas que podem ser ligadas a um participante do estudo (RF31, T174, RQ-T174-05): perfil PARTICIPANTE ou
+     * PESQUISADOR, ativas, sem vínculo nem candidato naquele estudo; por nome.
+     */
+    @Query("select new UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaParticipanteResponse(u.id, u.nome, u.email) "
+            + "from Usuario u where u.perfil in (UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario.PARTICIPANTE, "
+            + "UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario.PESQUISADOR) and u.ativo = true "
+            + "and not exists (select 1 from Candidato c where c.usuario = u and c.estudo.id = :estudoId) "
+            + "and not exists (select 1 from VinculoEstudo v where v.usuario = u and v.estudo.id = :estudoId) "
+            + "order by u.nome, u.email")
+    List<ContaParticipanteResponse> listarContasDisponiveisNoEstudo(@Param("estudoId") UUID estudoId);
 }

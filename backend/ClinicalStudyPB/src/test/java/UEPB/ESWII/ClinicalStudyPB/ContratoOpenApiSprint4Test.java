@@ -669,6 +669,8 @@ class ContratoOpenApiSprint4Test {
     void apiNaoTemEndpointDaSprint4ForaDoContrato() throws Exception {
         Set<String> faltandoNoContrato = ContratoOpenApi.operacoesDaApi(mockMvc).stream()
                 .filter(operacao -> SPRINT4.matcher(caminhoDe(operacao)).matches())
+                // os caminhos da Sprint 5 (ex.: solicitacoes/{id}/conflitos) têm o próprio contrato (T174)
+                .filter(operacao -> !ContratoOpenApiSprint5Test.SPRINT5.matcher(caminhoDe(operacao)).matches())
                 .collect(Collectors.toCollection(TreeSet::new));
         faltandoNoContrato.removeAll(CONTRATO.operacoes());
 

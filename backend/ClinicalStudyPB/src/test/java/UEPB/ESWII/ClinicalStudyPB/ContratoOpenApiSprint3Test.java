@@ -407,7 +407,9 @@ class ContratoOpenApiSprint3Test {
         Set<String> faltandoNoContrato = new TreeSet<>();
         for (String operacao : operacoesDaApi()) {
             String caminho = operacao.substring(operacao.indexOf(' ') + 1);
-            if (SPRINT3.matcher(caminho).matches()) {
+            // os caminhos da Sprint 5 (ex.: visitas-agendadas/.../historico-horarios) têm o próprio contrato
+            if (SPRINT3.matcher(caminho).matches()
+                    && !ContratoOpenApiSprint5Test.SPRINT5.matcher(caminho).matches()) {
                 faltandoNoContrato.add(operacao);
             }
         }
