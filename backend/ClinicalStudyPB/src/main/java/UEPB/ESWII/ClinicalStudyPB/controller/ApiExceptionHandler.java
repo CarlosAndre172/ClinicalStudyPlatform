@@ -1,5 +1,6 @@
 package UEPB.ESWII.ClinicalStudyPB.controller;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
 
@@ -59,7 +60,7 @@ public class ApiExceptionHandler {
     // Regra de recrutamento violada: 409 com um código estável para a tela explicar o motivo
     @ExceptionHandler(ConflitoRegraException.class)
     public ResponseEntity<Map<String, Object>> tratarConflito(ConflitoRegraException ex) {
-        return resposta(HttpStatus.CONFLICT, ex.getCodigo(), ex.getMessage(), List.of());
+        return resposta(HttpStatus.CONFLICT, ex.getCodigo(), ex.getMessage(), List.of(), ex.getDetalhes());
     }
 
     // Versão otimista violada fora do método do serviço (por exemplo, no commit): conflito, nunca 500. Hoje só a
@@ -96,10 +97,19 @@ public class ApiExceptionHandler {
 
     private ResponseEntity<Map<String, Object>> resposta(HttpStatus status, String codigo, String mensagem,
             List<Map<String, String>> campos) {
+        return resposta(status, codigo, mensagem, campos, Map.of());
+    }
+
+    private ResponseEntity<Map<String, Object>> resposta(HttpStatus status, String codigo, String mensagem,
+            List<Map<String, String>> campos, Map<String, Object> detalhes) {
         // Campos antigos preservados para a web; contrato da Sprint 2 também expõe erros por campo.
         // Tipo fixo: um cliente que pede Accept: text/csv (rotas de exportação, RF22) ainda recebe o erro em JSON
-        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(Map.of("status", status.value(),
+        Map<String, Object> corpo = new LinkedHashMap<>(Map.of("status", status.value(),
                 "codigoRegra", codigo, "mensagem", mensagem, "errosCampo", campos,
                 "erro", mensagem, "codigo", codigo));
+        if (!detalhes.isEmpty()) {
+            corpo.put("detalhes", detalhes);
+        }
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(corpo);
     }
 }

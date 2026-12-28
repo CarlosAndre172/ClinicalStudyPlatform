@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaAgendadaResponse;
@@ -30,16 +31,18 @@ public class AgendamentoService {
     private final VisitaAgendadaRepository visitasAgendadas;
     private final UsuarioAutenticado usuarioAutenticado;
     private final Clock clock;
+    private final BloqueioDeAgendamentoService bloqueio;
 
     public AgendamentoService(AgendamentoVisitaService regras, ParticipacaoRepository participacoes,
             VisitaPlanejadaRepository visitasPlanejadas, VisitaAgendadaRepository visitasAgendadas,
-            UsuarioAutenticado usuarioAutenticado, Clock clock) {
+            UsuarioAutenticado usuarioAutenticado, Clock clock, BloqueioDeAgendamentoService bloqueio) {
         this.regras = regras;
         this.participacoes = participacoes;
         this.visitasPlanejadas = visitasPlanejadas;
         this.visitasAgendadas = visitasAgendadas;
         this.usuarioAutenticado = usuarioAutenticado;
         this.clock = clock;
+        this.bloqueio = bloqueio;
     }
 
     @Transactional(readOnly = true)
@@ -65,9 +68,7 @@ public class AgendamentoService {
     @Transactional
     public VisitaAgendada agendar(UUID participacaoId, UUID visitaPlanejadaId,
             LocalDateTime dataHora, UUID usuarioId) {
-        Participacao participacao = participacoes.buscarComCandidato(participacaoId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Participação não encontrada: " + participacaoId));
+        Participacao participacao = bloqueio.bloquearParticipacao(participacaoId);
         regras.validarEstadoDoEstudo(participacao);
         regras.exigirParticipacaoAtiva(participacao);
         VisitaPlanejada visita = visitasPlanejadas.findById(visitaPlanejadaId)
@@ -79,9 +80,32 @@ public class AgendamentoService {
 
     @Transactional
     public VisitaAgendada reagendar(UUID visitaAgendadaId, LocalDateTime dataHora, UUID usuarioId) {
+        var ids = visitasAgendadas.identificadores(visitaAgendadaId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Visita agendada não encontrada: " + visitaAgendadaId));
+        bloqueio.bloquearParticipacao(ids.getParticipacaoId());
+        visitasAgendadas.buscarComBloqueio(visitaAgendadaId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Visita agendada não encontrada: " + visitaAgendadaId));
+
+        // Carrega as associações da resposta somente depois dos bloqueios.
         VisitaAgendada visita = visitasAgendadas.buscarParaReagendar(visitaAgendadaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Visita agendada não encontrada: " + visitaAgendadaId));
+        return reagendarVisitaBloqueada(visita, dataHora, usuarioId);
+    }
+
+    /**
+     * Reagenda uma visita cujos bloqueios de conta, participação e visita já foram adquiridos.
+     * Usado também no atendimento de solicitações para não inverter a ordem dos bloqueios.
+     *
+     * @param visita visita já bloqueada
+     * @param dataHora novo horário
+     * @param usuarioId autor do reagendamento
+     * @return visita atualizada
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public VisitaAgendada reagendarVisitaBloqueada(VisitaAgendada visita, LocalDateTime dataHora, UUID usuarioId) {
         Usuario usuario = usuarioAutenticado.buscar(usuarioId);
         return regras.reagendarVisita(visita, dataHora, usuario);
     }

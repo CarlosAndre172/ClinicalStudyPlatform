@@ -40,11 +40,14 @@ import UEPB.ESWII.ClinicalStudyPB.domain.model.Usuario;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaAgendada;
 import UEPB.ESWII.ClinicalStudyPB.domain.regra.RegraSolicitacao;
 import UEPB.ESWII.ClinicalStudyPB.repository.ParticipacaoRepository;
+import UEPB.ESWII.ClinicalStudyPB.repository.ParticipacaoRepository.IdentificadoresDaParticipacao;
+import UEPB.ESWII.ClinicalStudyPB.repository.UsuarioRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.SolicitacaoParticipanteRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.SolicitacaoParticipanteRepository.IdentificadoresDaSolicitacao;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
 import UEPB.ESWII.ClinicalStudyPB.service.AgendamentoService;
 import UEPB.ESWII.ClinicalStudyPB.service.AtendimentoSolicitacaoService;
+import UEPB.ESWII.ClinicalStudyPB.service.BloqueioDeAgendamentoService;
 import UEPB.ESWII.ClinicalStudyPB.service.ConflitoRegraException;
 import UEPB.ESWII.ClinicalStudyPB.service.DesfechoVisitaService;
 import UEPB.ESWII.ClinicalStudyPB.service.DesfechoVisitaService.ComandoDesfecho;
@@ -72,6 +75,7 @@ class AtendimentoSolicitacaoServiceTest {
     private AgendamentoService agendamentoService;
     private RetiradaService retiradaService;
     private UsuarioAutenticado usuarios;
+    private UsuarioRepository contas;
     private AtendimentoSolicitacaoService service;
     private FechamentoDeSolicitacoes fechamento;
 
@@ -90,11 +94,12 @@ class AtendimentoSolicitacaoServiceTest {
         visitas = mock(VisitaAgendadaRepository.class);
         agendamentoService = mock(AgendamentoService.class);
         usuarios = mock(UsuarioAutenticado.class);
+        contas = mock(UsuarioRepository.class);
         Clock relogio = Clock.fixed(AGORA.atZone(FUSO).toInstant(), FUSO);
 
         retiradaService = mock(RetiradaService.class);
         service = new AtendimentoSolicitacaoService(solicitacoes, participacoes, visitas, agendamentoService,
-                retiradaService, usuarios, relogio);
+                retiradaService, usuarios, relogio, new BloqueioDeAgendamentoService(participacoes, contas));
         fechamento = new FechamentoDeSolicitacoes(solicitacoes);
 
         participacaoId = UUID.randomUUID();
@@ -122,12 +127,20 @@ class AtendimentoSolicitacaoServiceTest {
 
         when(solicitacoes.identificadores(solicitacaoId))
                 .thenReturn(Optional.of(ids(participacaoId, visitaId, TipoSolicitacao.REAGENDAMENTO)));
+        prepararIdsParticipacao(null);
         when(participacoes.buscarComBloqueio(participacaoId)).thenReturn(Optional.of(participacao));
         when(visitas.buscarComBloqueio(visitaId)).thenReturn(Optional.of(visita));
         when(solicitacoes.buscarComBloqueio(solicitacaoId)).thenReturn(Optional.of(pedido));
         when(usuarios.buscar(coordenador.getId())).thenReturn(coordenador);
         when(solicitacoes.saveAndFlush(any(SolicitacaoParticipante.class))).thenAnswer(i -> i.getArgument(0));
-        when(agendamentoService.reagendar(visitaId, NOVA_DATA, coordenador.getId())).thenReturn(visita);
+        when(agendamentoService.reagendarVisitaBloqueada(visita, NOVA_DATA, coordenador.getId())).thenReturn(visita);
+    }
+
+    private void prepararIdsParticipacao(UUID contaId) {
+        IdentificadoresDaParticipacao ids = mock(IdentificadoresDaParticipacao.class);
+        when(ids.getParticipacaoId()).thenReturn(participacaoId);
+        when(ids.getContaId()).thenReturn(contaId);
+        when(participacoes.identificadores(participacaoId)).thenReturn(Optional.of(ids));
     }
 
     private static IdentificadoresDaSolicitacao ids(UUID participacaoId, UUID visitaId, TipoSolicitacao tipo) {
@@ -152,8 +165,13 @@ class AtendimentoSolicitacaoServiceTest {
     // ---- atendimento ----
 
     @Test
-    @DisplayName("T130 RQ-01: atender segue projeção -> bloqueio (participação, visita, solicitação) -> reagendar -> ATENDIDA")
+    @DisplayName("RF19/RF23: atender segue projeção -> bloqueio (conta, participação, visita, solicitação) -> reagendar -> ATENDIDA")
     void atenderSegueOrdemDeBloqueioEReagenda() {
+        Usuario conta = new Usuario();
+        conta.setId(UUID.randomUUID());
+        prepararIdsParticipacao(conta.getId());
+        when(contas.buscarComBloqueio(conta.getId())).thenReturn(Optional.of(conta));
+
         SolicitacaoParticipante resultado = service.atender(solicitacaoId, NOVA_DATA, coordenador.getId());
 
         assertThat(resultado.getSituacao()).isEqualTo(SituacaoSolicitacao.ATENDIDA);
@@ -161,12 +179,14 @@ class AtendimentoSolicitacaoServiceTest {
         assertThat(resultado.getRespondidoEm()).isEqualTo(AGORA);
         assertThat(resultado.getResposta()).isNull();
 
-        InOrder ordem = inOrder(solicitacoes, participacoes, visitas, agendamentoService);
+        InOrder ordem = inOrder(solicitacoes, participacoes, contas, visitas, agendamentoService);
         ordem.verify(solicitacoes).identificadores(solicitacaoId);
+        ordem.verify(participacoes).identificadores(participacaoId);
+        ordem.verify(contas).buscarComBloqueio(conta.getId());
         ordem.verify(participacoes).buscarComBloqueio(participacaoId);
         ordem.verify(visitas).buscarComBloqueio(visitaId);
         ordem.verify(solicitacoes).buscarComBloqueio(solicitacaoId);
-        ordem.verify(agendamentoService).reagendar(visitaId, NOVA_DATA, coordenador.getId());
+        ordem.verify(agendamentoService).reagendarVisitaBloqueada(visita, NOVA_DATA, coordenador.getId());
         ordem.verify(solicitacoes).saveAndFlush(pedido);
     }
 
@@ -236,11 +256,12 @@ class AtendimentoSolicitacaoServiceTest {
             "DATA_FORA_DA_JANELA",
             "ESTUDO_FORA_DE_RECRUTAMENTO_OU_EXECUCAO",
             "PARTICIPANTE_RETIRADO",
-            "VISITA_NAO_ESTA_AGENDADA"
+            "VISITA_NAO_ESTA_AGENDADA",
+            "CONFLITO_DE_HORARIO"
     })
     @DisplayName("T130 RQ-03: conflito do reagendamento (RF12) propaga sem alterar nem salvar o pedido")
     void atenderPropagaConflitoDoRf12SemAlterarPedido(String codigo) {
-        when(agendamentoService.reagendar(visitaId, NOVA_DATA, coordenador.getId()))
+        when(agendamentoService.reagendarVisitaBloqueada(visita, NOVA_DATA, coordenador.getId()))
                 .thenThrow(new ConflitoRegraException(codigo, "Erro RF12"));
 
         assertThatThrownBy(() -> service.atender(solicitacaoId, NOVA_DATA, coordenador.getId()))
@@ -256,7 +277,7 @@ class AtendimentoSolicitacaoServiceTest {
     @DisplayName("T130 RQ-03: data no passado (400 DATA_NO_PASSADO) propaga sem alterar o pedido")
     void atenderPropagaDataNoPassadoSemAlterarPedido() {
         LocalDateTime passado = AGORA.minusDays(2);
-        when(agendamentoService.reagendar(visitaId, passado, coordenador.getId()))
+        when(agendamentoService.reagendarVisitaBloqueada(visita, passado, coordenador.getId()))
                 .thenThrow(new ValidacaoRegraException("DATA_NO_PASSADO", "A data agendada não pode estar no passado."));
 
         assertThatThrownBy(() -> service.atender(solicitacaoId, passado, coordenador.getId()))

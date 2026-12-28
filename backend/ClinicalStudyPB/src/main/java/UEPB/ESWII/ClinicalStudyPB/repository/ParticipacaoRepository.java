@@ -23,6 +23,22 @@ public interface ParticipacaoRepository extends JpaRepository<Participacao, UUID
     @EntityGraph(attributePaths = "candidato")
     List<Participacao> findByEstudoIdOrderByCandidatoCodigoAsc(UUID estudoId);
 
+    /** Identificadores necessários para bloquear a conta antes da participação (RF23). */
+    interface IdentificadoresDaParticipacao {
+        UUID getParticipacaoId();
+        UUID getContaId();
+    }
+
+    /** Projeta os ids sem carregar entidades; contaId é nulo quando não há conta vinculada. */
+    @Query("""
+            select p.id as participacaoId, conta.id as contaId
+            from Participacao p
+            join p.candidato c
+            left join c.usuario conta
+            where p.id = :id
+            """)
+    Optional<IdentificadoresDaParticipacao> identificadores(@Param("id") UUID id);
+
     /** Participação com o candidato, para o bloco "participante" do histórico (T96) sem consulta extra. */
     @Query("select p from Participacao p join fetch p.candidato where p.id = :id")
     Optional<Participacao> buscarComCandidato(@Param("id") UUID id);

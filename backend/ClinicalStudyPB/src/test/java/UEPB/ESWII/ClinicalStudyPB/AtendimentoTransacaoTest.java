@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -206,6 +207,49 @@ class AtendimentoTransacaoTest {
         Map<String, Object> visita = cenario.linhaDaVisita(dados.visitaId());
         assertThat(comoDataHora(visita.get("data_hora_agendada"))).isEqualTo(novaData);
         assertThat(visita.get("presenca_confirmada_em")).isNull();
+    }
+
+    @Test
+    @DisplayName("RF23: atendimento com conflito mantém pedido pendente, horário e confirmação originais")
+    void conflitoNaoAlteraPedidoNemVisita() throws Exception {
+        LocalDate hoje = LocalDate.now(clock);
+        LocalDateTime dataOriginal = hoje.plusDays(4).atTime(9, 0);
+        LocalDateTime novaData = hoje.plusDays(6).atTime(14, 0);
+        CenarioVisitaEPedido dados = criarVisitaConfirmadaComPedido(15, 3, dataOriginal);
+
+        UUID prevista = UUID.randomUUID();
+        jdbc.update("INSERT INTO visitas_planejadas (id, estudo_id, nome, dia_previsto, tolerancia, ordem) "
+                + "SELECT CAST(? AS UUID), p.estudo_id, 'Outra visita RF23', 16, 3, 2 "
+                + "FROM visitas_agendadas va JOIN participacoes p ON p.id = va.participacao_id "
+                + "WHERE va.id = CAST(? AS UUID)", prevista.toString(), dados.visitaId().toString());
+        UUID outra = UUID.randomUUID();
+        jdbc.update("INSERT INTO visitas_agendadas (id, participacao_id, visita_planejada_id, data_hora_agendada, "
+                + "situacao, versao, criado_por_id, criado_em, alterado_por_id, alterado_em) "
+                + "SELECT CAST(? AS UUID), participacao_id, CAST(? AS UUID), ?, 'AGENDADA', 0, "
+                + "criado_por_id, criado_em, alterado_por_id, alterado_em FROM visitas_agendadas "
+                + "WHERE id = CAST(? AS UUID)", outra.toString(), prevista.toString(),
+                Timestamp.valueOf(novaData.minusMinutes(30)), dados.visitaId().toString());
+
+        RespostaHttp resposta = postJson("/api/solicitacoes/" + dados.pedidoId() + "/atendimento",
+                "{\"dataHora\":\"" + novaData + "\"}");
+
+        assertThat(resposta.status()).isEqualTo(409);
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(resposta.corpo(), "$.codigoRegra"))
+                .isEqualTo("CONFLITO_DE_HORARIO");
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(resposta.corpo(), "$.detalhes.visitaAgendadaId"))
+                .isEqualTo(outra.toString());
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(resposta.corpo(), "$.detalhes.visitaNome"))
+                .isEqualTo("Outra visita RF23");
+        OffsetDateTime termino = OffsetDateTime.parse(
+                com.jayway.jsonpath.JsonPath.<String>read(resposta.corpo(), "$.detalhes.dataHoraTermino"));
+        assertThat(termino).isEqualTo(novaData.plusMinutes(30).atZone(clock.getZone()).toOffsetDateTime());
+        Map<String, Object> pedido = linhaDaSolicitacao(dados.pedidoId());
+        assertThat(pedido.get("situacao")).isEqualTo("PENDENTE");
+        assertThat(pedido.get("respondido_em")).isNull();
+        Map<String, Object> visita = cenario.linhaDaVisita(dados.visitaId());
+        assertThat(comoDataHora(visita.get("data_hora_agendada"))).isEqualTo(dataOriginal);
+        assertThat(comoDataHora(visita.get("presenca_confirmada_em"))).isEqualTo(dados.confirmadaEm());
+        assertThat(((Number) visita.get("versao")).longValue()).isZero();
     }
 
     // ---- RQ-T134-05: concorrência ----
