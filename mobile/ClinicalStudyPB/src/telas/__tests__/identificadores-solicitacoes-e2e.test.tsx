@@ -83,6 +83,8 @@ const visita = (extra: Partial<MinhaVisita>): MinhaVisita => ({
   estudoTitulo: 'Demo - Solicitações do participante',
   visitaNome: 'Retorno A',
   dataHora: '2026-12-07T09:00:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-12-07T10:00:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,
@@ -95,7 +97,7 @@ const visita = (extra: Partial<MinhaVisita>): MinhaVisita => ({
   ...extra,
 });
 const retornoA = visita({});
-const retornoB = visita({ id: 'v-2', visitaNome: 'Retorno B', dataHora: '2026-12-27T09:00:00-03:00' });
+const retornoB = visita({ id: 'v-2', visitaNome: 'Retorno B', dataHora: '2026-12-27T09:00:00-03:00', dataHoraTermino: '2026-12-27T10:00:00-03:00' });
 const retornoAConfirmado = visita({ presencaConfirmadaEm: '2026-12-02T08:15:00-03:00', podeConfirmar: false });
 const retornoBComPedido = visita({
   id: 'v-2',

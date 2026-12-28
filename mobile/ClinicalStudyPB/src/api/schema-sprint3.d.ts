@@ -47,7 +47,10 @@ export interface paths {
          *     por visita prevista e por participante, e uma visita cancelada não é agendada de novo.
          *
          *     Códigos 409: ESTUDO_FORA_DE_RECRUTAMENTO_OU_EXECUCAO, VISITA_JA_AGENDADA, DATA_FORA_DA_JANELA (a mensagem traz
-         *     a janela válida), DATA_NO_PASSADO.
+         *     a janela válida), PARTICIPANTE_RETIRADO e CONFLITO_DE_HORARIO (RF23; ver resposta 409). DATA_NO_PASSADO é 400.
+         *     A duração é copiada da visita prevista. A sobreposição considera o intervalo [início, término) da mesma
+         *     pessoa, em todos os seus estudos quando há conta vinculada, ou na participação sem conta.
+         *     Visitas canceladas não bloqueiam e fim igual a início é permitido.
          *
          *     Perfis: somente COORDENADOR; os demais recebem 403.
          */
@@ -80,7 +83,8 @@ export interface paths {
          *     mesmas regras de janela e de data do agendamento.
          *
          *     Códigos 409: VISITA_NAO_ESTA_AGENDADA (só AGENDADA pode ser reagendada), ESTUDO_FORA_DE_RECRUTAMENTO_OU_EXECUCAO,
-         *     DATA_FORA_DA_JANELA, DATA_NO_PASSADO.
+         *     DATA_FORA_DA_JANELA, PARTICIPANTE_RETIRADO e CONFLITO_DE_HORARIO (RF23; ver resposta 409).
+         *     DATA_NO_PASSADO é 400. A duração registrada é mantida e a própria visita é ignorada no conflito.
          *
          *     Perfis: somente COORDENADOR; os demais recebem 403.
          */
@@ -569,6 +573,18 @@ export interface components {
              * @example 2026-11-24
              */
             janelaFim: string;
+            /**
+             * Format: int32
+             * @description Duração registrada no agendamento ou, se não agendada, a prevista, em minutos (RF23).
+             * @example 60
+             */
+            duracaoMinutos: number;
+            /**
+             * Format: date-time
+             * @description Término agendado no fuso do centro (nulo sem agendamento).
+             * @example 2026-11-19T10:30:00-03:00
+             */
+            dataHoraTermino: string | null;
             /** @description A visita agendada; nulo enquanto a visita prevista não foi agendada. */
             agendamento?: components["schemas"]["VisitaAgendadaResponse"] | null;
         };
@@ -617,6 +633,18 @@ export interface components {
              * @example 2026-11-19T09:30:00-03:00
              */
             dataHora: string;
+            /**
+             * Format: int32
+             * @description Duração registrada no agendamento, em minutos (RF23).
+             * @example 60
+             */
+            duracaoMinutos: number;
+            /**
+             * Format: date-time
+             * @description Término agendado no fuso do centro, calculado somando a duração ao início.
+             * @example 2026-11-19T10:30:00-03:00
+             */
+            dataHoraTermino: string;
             situacao: components["schemas"]["SituacaoVisita"];
             /**
              * Format: date-time
@@ -680,6 +708,18 @@ export interface components {
              * @example 2026-11-19T09:30:00-03:00
              */
             dataHora: string;
+            /**
+             * Format: int32
+             * @description Duração registrada no agendamento, em minutos (RF23).
+             * @example 60
+             */
+            duracaoMinutos: number;
+            /**
+             * Format: date-time
+             * @description Término agendado no fuso do centro, calculado somando a duração ao início.
+             * @example 2026-11-19T10:30:00-03:00
+             */
+            dataHoraTermino: string;
             situacao: components["schemas"]["SituacaoVisita"];
             /**
              * Format: date-time
@@ -735,6 +775,10 @@ export interface components {
                 campo?: string;
                 erro?: string;
             }[];
+            /** @description Objeto opcional com informações complementares da regra; omitido quando vazio. Para CONFLITO_DE_HORARIO, contém visitaAgendadaId, visitaNome, estudoTitulo, dataHora e dataHoraTermino somente quando o autor pode ler o estudo da visita conflitante. */
+            detalhes?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * @description Situação de uma visita prevista no histórico: o vocabulário da visita agendada mais NAO_AGENDADA, para a visita prevista que ainda não tem agendamento. REALIZADA, AUSENTE e CANCELADA são finais.
@@ -838,6 +882,18 @@ export interface components {
             visitaAgendadaId?: string | null;
             /** Format: date-time */
             dataHoraAgendada?: string | null;
+            /**
+             * Format: int32
+             * @description Duração registrada no agendamento ou, se não agendada, a prevista, em minutos (RF23).
+             * @example 60
+             */
+            duracaoMinutos: number;
+            /**
+             * Format: date-time
+             * @description Término agendado no fuso do centro (nulo sem agendamento).
+             * @example 2026-11-19T10:30:00-03:00
+             */
+            dataHoraTermino: string | null;
             /**
              * Format: date-time
              * @description Preenchida só nas visitas REALIZADA.
@@ -1053,6 +1109,18 @@ export interface components {
              * @example 2026-11-24T09:30:00-03:00
              */
             dataHora: string;
+            /**
+             * Format: int32
+             * @description Duração registrada no agendamento, em minutos (RF23).
+             * @example 60
+             */
+            duracaoMinutos: number;
+            /**
+             * Format: date-time
+             * @description Término agendado no fuso do centro, calculado somando a duração ao início.
+             * @example 2026-11-19T10:30:00-03:00
+             */
+            dataHoraTermino: string;
             situacao: components["schemas"]["SituacaoVisita"];
             /**
              * Format: date-time
@@ -1239,6 +1307,32 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
+        /** @description Regra de negócio violada, incluindo CONFLITO_DE_HORARIO (RF23). Se o autor não pode ler o estudo conflitante, mantém o 409 com mensagem genérica e sem detalhes. */
+        Erro409Agendamento: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "status": 409,
+                 *       "codigoRegra": "CONFLITO_DE_HORARIO",
+                 *       "mensagem": "Conflito de horário com «Retorno 30 dias» (Estudo fictício), de 19/11/2026 09:30 a 19/11/2026 10:30.",
+                 *       "errosCampo": [],
+                 *       "erro": "Conflito de horário com «Retorno 30 dias» (Estudo fictício), de 19/11/2026 09:30 a 19/11/2026 10:30.",
+                 *       "codigo": "CONFLITO_DE_HORARIO",
+                 *       "detalhes": {
+                 *         "visitaAgendadaId": "d6300000-0000-4000-8000-000000001982",
+                 *         "visitaNome": "Retorno 30 dias",
+                 *         "estudoTitulo": "Estudo fictício",
+                 *         "dataHora": "2026-11-19T09:30:00-03:00",
+                 *         "dataHoraTermino": "2026-11-19T10:30:00-03:00"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
         /** @description Sem token ou token inválido/expirado. */
         Erro401: {
             headers: {
@@ -1356,7 +1450,7 @@ export interface operations {
             401: components["responses"]["Erro401"];
             403: components["responses"]["Erro403"];
             404: components["responses"]["Erro404"];
-            409: components["responses"]["Erro409"];
+            409: components["responses"]["Erro409Agendamento"];
         };
     };
     buscarVisitaAgendada: {
@@ -1415,7 +1509,7 @@ export interface operations {
             401: components["responses"]["Erro401"];
             403: components["responses"]["Erro403"];
             404: components["responses"]["Erro404"];
-            409: components["responses"]["Erro409"];
+            409: components["responses"]["Erro409Agendamento"];
         };
     };
     registrarDesfechoVisita: {
@@ -1591,6 +1685,8 @@ export interface operations {
                      *           "situacao": "REALIZADA",
                      *           "visitaAgendadaId": "d6300000-0000-4000-8000-000000001981",
                      *           "dataHoraAgendada": "2026-10-20T09:00:00-03:00",
+                     *           "duracaoMinutos": 60,
+                     *           "dataHoraTermino": "2026-10-20T10:00:00-03:00",
                      *           "dataHoraRealizada": "2026-10-20T09:10:00-03:00",
                      *           "motivo": null,
                      *           "observacao": null,
@@ -1616,6 +1712,8 @@ export interface operations {
                      *           "situacao": "AGENDADA",
                      *           "visitaAgendadaId": "d6300000-0000-4000-8000-000000001982",
                      *           "dataHoraAgendada": "2026-11-19T09:30:00-03:00",
+                     *           "duracaoMinutos": 60,
+                     *           "dataHoraTermino": "2026-11-19T10:30:00-03:00",
                      *           "dataHoraRealizada": null,
                      *           "motivo": null,
                      *           "observacao": null,
@@ -1633,6 +1731,8 @@ export interface operations {
                      *           "situacao": "NAO_AGENDADA",
                      *           "visitaAgendadaId": null,
                      *           "dataHoraAgendada": null,
+                     *           "duracaoMinutos": 60,
+                     *           "dataHoraTermino": null,
                      *           "dataHoraRealizada": null,
                      *           "motivo": null,
                      *           "observacao": null,
@@ -1929,13 +2029,20 @@ export interface operations {
                      *         "estudoTitulo": "Demo - Acompanhamento de participantes",
                      *         "visitaNome": "Retorno 30 dias",
                      *         "dataHora": "2026-11-24T09:30:00-03:00",
+                     *         "duracaoMinutos": 60,
+                     *         "dataHoraTermino": "2026-11-24T10:30:00-03:00",
                      *         "situacao": "AGENDADA",
                      *         "dataHoraRealizada": null,
                      *         "motivo": null,
                      *         "atividades": [
                      *           "Escala de dor",
                      *           "Exame físico"
-                     *         ]
+                     *         ],
+                     *         "presencaConfirmadaEm": null,
+                     *         "pedidoPendente": null,
+                     *         "podeConfirmar": true,
+                     *         "podePedirReagendamento": true,
+                     *         "retiradaPendente": false
                      *       },
                      *       {
                      *         "id": "d6300000-0000-4000-8000-000000002502",
@@ -1944,13 +2051,20 @@ export interface operations {
                      *         "estudoTitulo": "Demo - Acompanhamento de participantes",
                      *         "visitaNome": "Retorno 60 dias",
                      *         "dataHora": "2026-12-24T10:00:00-03:00",
+                     *         "duracaoMinutos": 60,
+                     *         "dataHoraTermino": "2026-12-24T11:00:00-03:00",
                      *         "situacao": "AGENDADA",
                      *         "dataHoraRealizada": null,
                      *         "motivo": null,
                      *         "atividades": [
                      *           "Avaliação final",
                      *           "Entrega de medicação"
-                     *         ]
+                     *         ],
+                     *         "presencaConfirmadaEm": null,
+                     *         "pedidoPendente": null,
+                     *         "podeConfirmar": true,
+                     *         "podePedirReagendamento": true,
+                     *         "retiradaPendente": false
                      *       }
                      *     ]
                      */
@@ -2002,13 +2116,20 @@ export interface operations {
                      *           "estudoTitulo": "Demo - Acompanhamento de participantes",
                      *           "visitaNome": "Retorno 60 dias",
                      *           "dataHora": "2026-11-18T10:00:00-03:00",
+                     *           "duracaoMinutos": 60,
+                     *           "dataHoraTermino": "2026-11-18T11:00:00-03:00",
                      *           "situacao": "CANCELADA",
                      *           "dataHoraRealizada": null,
                      *           "motivo": "retirada do estudo",
                      *           "atividades": [
                      *             "Avaliação final",
                      *             "Entrega de medicação"
-                     *           ]
+                     *           ],
+                     *           "presencaConfirmadaEm": null,
+                     *           "pedidoPendente": null,
+                     *           "podeConfirmar": false,
+                     *           "podePedirReagendamento": false,
+                     *           "retiradaPendente": false
                      *         },
                      *         {
                      *           "id": "d6300000-0000-4000-8000-000000002512",
@@ -2017,13 +2138,20 @@ export interface operations {
                      *           "estudoTitulo": "Demo - Acompanhamento de participantes",
                      *           "visitaNome": "Retorno 30 dias",
                      *           "dataHora": "2026-11-12T09:30:00-03:00",
+                     *           "duracaoMinutos": 60,
+                     *           "dataHoraTermino": "2026-11-12T10:30:00-03:00",
                      *           "situacao": "AUSENTE",
                      *           "dataHoraRealizada": null,
                      *           "motivo": null,
                      *           "atividades": [
                      *             "Escala de dor",
                      *             "Exame físico"
-                     *           ]
+                     *           ],
+                     *           "presencaConfirmadaEm": null,
+                     *           "pedidoPendente": null,
+                     *           "podeConfirmar": false,
+                     *           "podePedirReagendamento": false,
+                     *           "retiradaPendente": false
                      *         },
                      *         {
                      *           "id": "d6300000-0000-4000-8000-000000002513",
@@ -2032,13 +2160,20 @@ export interface operations {
                      *           "estudoTitulo": "Demo - Acompanhamento de participantes",
                      *           "visitaNome": "Triagem",
                      *           "dataHora": "2026-11-09T09:00:00-03:00",
+                     *           "duracaoMinutos": 60,
+                     *           "dataHoraTermino": "2026-11-09T10:00:00-03:00",
                      *           "situacao": "REALIZADA",
                      *           "dataHoraRealizada": "2026-11-09T09:10:00-03:00",
                      *           "motivo": null,
                      *           "atividades": [
                      *             "Aferir pressão arterial",
                      *             "Coletar sangue"
-                     *           ]
+                     *           ],
+                     *           "presencaConfirmadaEm": null,
+                     *           "pedidoPendente": null,
+                     *           "podeConfirmar": false,
+                     *           "podePedirReagendamento": false,
+                     *           "retiradaPendente": false
                      *         }
                      *       ],
                      *       "pagina": 0,

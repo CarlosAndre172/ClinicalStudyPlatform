@@ -31,6 +31,8 @@ const visitaFutura1: VisitaDoHistorico = {
   situacao: 'AGENDADA',
   visitaAgendadaId: 'va-fut-1',
   dataHoraAgendada: '2099-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2099-11-24T10:30:00-03:00',
   dataHoraRealizada: null,
   motivo: null,
   observacao: null,
@@ -47,6 +49,7 @@ const visitaFutura2: VisitaDoHistorico = {
   diaPrevisto: 60,
   visitaAgendadaId: 'va-fut-2',
   dataHoraAgendada: '2099-12-24T10:00:00-03:00',
+  dataHoraTermino: '2099-12-24T11:00:00-03:00',
 }
 
 const visitaVencida: VisitaDoHistorico = {
@@ -57,6 +60,7 @@ const visitaVencida: VisitaDoHistorico = {
   diaPrevisto: 15,
   visitaAgendadaId: 'va-venc-1',
   dataHoraAgendada: '2020-01-10T09:00:00-03:00',
+  dataHoraTermino: '2020-01-10T10:00:00-03:00',
 }
 
 const respostaRetirada: RetiradaResponse = {
