@@ -71,7 +71,7 @@ class PlanejamentoIntegrationTest {
         transicao(id, "RECRUTAMENTO", pesquisador).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigoRegra").value("ESTUDO_SEM_VISITA_PREVISTA"));
         mvc.perform(post("/api/estudos/" + id + "/visitas").header("Authorization", pesquisador)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Inicial\",\"diaPrevisto\":0,\"tolerancia\":0}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Inicial\",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}"))
                 .andExpect(status().isCreated());
         for (String estado : new String[]{"RECRUTAMENTO", "EXECUCAO", "ENCERRADO"}) {
             transicao(id, estado, pesquisador).andExpect(status().isOk())

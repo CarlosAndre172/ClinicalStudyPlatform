@@ -107,7 +107,7 @@ export interface paths {
         put?: never;
         /**
          * Cadastrar visita planejada
-         * @description Só com o estudo em planejamento. Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO. Perfis: escrita só do PESQUISADOR; leitura de PESQUISADOR e COORDENADOR; ADMINISTRADOR e PARTICIPANTE recebem 403.
+         * @description Só com o estudo em planejamento. Duração obrigatória de 1 a 1440 minutos (400 DURACAO_INVALIDA). Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO. Perfis: escrita só do PESQUISADOR; leitura de PESQUISADOR e COORDENADOR; ADMINISTRADOR e PARTICIPANTE recebem 403.
          */
         post: operations["criarVisita"];
         delete?: never;
@@ -126,7 +126,7 @@ export interface paths {
         get?: never;
         /**
          * Atualizar visita planejada
-         * @description Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO. Perfis: escrita só do PESQUISADOR; leitura de PESQUISADOR e COORDENADOR; ADMINISTRADOR e PARTICIPANTE recebem 403.
+         * @description Duração obrigatória de 1 a 1440 minutos (400 DURACAO_INVALIDA). Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO. Perfis: escrita só do PESQUISADOR; leitura de PESQUISADOR e COORDENADOR; ADMINISTRADOR e PARTICIPANTE recebem 403.
          */
         put: operations["atualizarVisita"];
         post?: never;
@@ -361,7 +361,7 @@ export interface components {
          *     }
          */
         Erro: {
-            /** @description Mensagem em português. Em erro de validação (400) vem no formato "campo: mensagem". */
+            /** @description Mensagem em português. Para VALIDACAO_CAMPOS, vem no formato "campo: mensagem"; outras regras 400 têm mensagem própria. */
             erro: string;
             /** @description Código estável da regra de negócio violada. Presente nos 409 e, desde a unificação, em todo erro. */
             codigo?: string;
@@ -371,7 +371,7 @@ export interface components {
             codigoRegra?: string;
             /** @description Mesmo texto de `erro` (nome do formato novo). */
             mensagem?: string;
-            /** @description Lista de erros por campo; preenchida na validação (400) com todos os campos inválidos e vazia nos demais erros. */
+            /** @description Lista de erros por campo; preenchida em VALIDACAO_CAMPOS e vazia nos demais erros. */
             errosCampo?: {
                 campo?: string;
                 erro?: string;
@@ -526,11 +526,12 @@ export interface components {
             categoria: components["schemas"]["CategoriaAcao"];
         };
         /**
-         * @description Visita planejada do protocolo.
+         * @description Visita planejada do protocolo (RF06/RF23).
          * @example {
          *       "nome": "Retorno Mensal",
          *       "diaPrevisto": 30,
-         *       "tolerancia": 5
+         *       "tolerancia": 5,
+         *       "duracaoMinutos": 60
          *     }
          */
         VisitaRequest: {
@@ -539,8 +540,13 @@ export interface components {
             diaPrevisto: number;
             /** @description Margem em dias, antes e depois do dia previsto. */
             tolerancia: number;
+            /**
+             * Format: int32
+             * @description Duração obrigatória da visita em minutos.
+             */
+            duracaoMinutos: number;
         };
-        /** @description Visita planejada com as suas ações. */
+        /** @description Visita planejada com a duração e as suas ações. */
         VisitaResponse: {
             /** Format: uuid */
             id: string;
@@ -549,6 +555,11 @@ export interface components {
             nome: string;
             diaPrevisto: number;
             tolerancia: number;
+            /**
+             * Format: int32
+             * @description Duração prevista da visita em minutos.
+             */
+            duracaoMinutos: number;
             /** @description Posição cronológica, derivada do dia previsto. */
             ordem: number;
             acoes: components["schemas"]["AcaoResponse"][];
@@ -752,6 +763,15 @@ export interface components {
                  *       "erro": "descricao: A descrição deve ter entre 5 e 500 caracteres"
                  *     }
                  */
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description Dados inválidos, corpo malformado ou duração inválida (DURACAO_INVALIDA). */
+        Erro400Visita: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
                 "application/json": components["schemas"]["Erro"];
             };
         };
@@ -1009,7 +1029,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Visitas ordenadas pelo dia previsto, com as suas ações. */
+            /** @description Visitas ordenadas pelo dia previsto, com a duração e as suas ações. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1048,7 +1068,7 @@ export interface operations {
                     "application/json": components["schemas"]["VisitaResponse"];
                 };
             };
-            400: components["responses"]["Erro400"];
+            400: components["responses"]["Erro400Visita"];
             401: components["responses"]["Erro401"];
             403: components["responses"]["Erro403"];
             404: components["responses"]["Erro404"];
@@ -1082,7 +1102,7 @@ export interface operations {
                     "application/json": components["schemas"]["VisitaResponse"];
                 };
             };
-            400: components["responses"]["Erro400"];
+            400: components["responses"]["Erro400Visita"];
             401: components["responses"]["Erro401"];
             403: components["responses"]["Erro403"];
             404: components["responses"]["Erro404"];

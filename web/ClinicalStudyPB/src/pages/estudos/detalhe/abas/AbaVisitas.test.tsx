@@ -20,11 +20,11 @@ const atualizarAcao = vi.mocked(acoesApi.atualizar)
 const excluirAcao = vi.mocked(acoesApi.excluir)
 
 const inicial: VisitaResponse = {
-  id: 'v-1', estudoId: estudoBase.id, nome: 'Triagem', diaPrevisto: 0, tolerancia: 0, ordem: 1,
+  id: 'v-1', estudoId: estudoBase.id, nome: 'Triagem', diaPrevisto: 0, tolerancia: 0, duracaoMinutos: 60, ordem: 1,
   acoes: [{ id: 'a-1', visitaId: 'v-1', nome: 'Aferição de pressão', descricao: null, categoria: 'AVALIACAO_CLINICA' }],
 }
 const retorno: VisitaResponse = {
-  id: 'v-2', estudoId: estudoBase.id, nome: 'Retorno mensal', diaPrevisto: 30, tolerancia: 5, ordem: 2, acoes: [],
+  id: 'v-2', estudoId: estudoBase.id, nome: 'Retorno mensal', diaPrevisto: 30, tolerancia: 5, duracaoMinutos: 120, ordem: 2, acoes: [],
 }
 
 describe('AbaVisitas (T49)', () => {
@@ -40,6 +40,8 @@ describe('AbaVisitas (T49)', () => {
     const cartoes = await screen.findAllByText(/^Dia \d+ · /)
     expect(cartoes.map((c) => c.textContent)).toEqual(['Dia 0 · Triagem', 'Dia 30 · Retorno mensal'])
     expect(screen.getByText('± 5 dias')).toBeInTheDocument()
+    expect(screen.getByText('Duração: 60 min')).toBeInTheDocument()
+    expect(screen.getByText('Duração: 2 h')).toBeInTheDocument()
     expect(screen.getByText('1 atividade')).toBeInTheDocument()
     expect(screen.getByText('Aferição de pressão')).toBeInTheDocument()
     expect(screen.getByText('Avaliação clínica', { selector: '.etiqueta' })).toBeInTheDocument()
@@ -72,10 +74,76 @@ describe('AbaVisitas (T49)', () => {
     await userEvent.type(within(formulario).getByLabelText(/^Dia previsto/), '14')
     await userEvent.clear(within(formulario).getByLabelText(/^Tolerância/))
     await userEvent.type(within(formulario).getByLabelText(/^Tolerância/), '2')
+    const duracao = within(formulario).getByLabelText(/^Duração/)
+    expect(duracao).toHaveValue(60)
+    expect(duracao).toHaveAttribute('min', '1')
+    expect(duracao).toHaveAttribute('max', '1440')
+    expect(duracao).toBeRequired()
+    await userEvent.clear(duracao)
+    await userEvent.type(duracao, '90')
     await userEvent.click(within(formulario).getByRole('button', { name: 'Adicionar visita' }))
 
-    expect(criar).toHaveBeenCalledWith(estudoBase.id, { nome: 'Semana 2', diaPrevisto: 14, tolerancia: 2 })
+    expect(criar).toHaveBeenCalledWith(estudoBase.id, { nome: 'Semana 2', diaPrevisto: 14, tolerancia: 2, duracaoMinutos: 90 })
     expect(listar).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['', '-1', '0', '1441', '60.5'])('RF23: não envia duração inválida (%s)', async (valor) => {
+    renderizarAba(<AbaVisitas />, { perfil: 'PESQUISADOR' })
+    await screen.findByText('Dia 0 · Triagem')
+    const formulario = within(screen.getByRole('form', { name: 'Nova visita' }))
+
+    await userEvent.type(formulario.getByLabelText(/^Nome da visita/), 'Retorno')
+    await userEvent.type(formulario.getByLabelText(/^Dia previsto/), '5')
+    const duracao = formulario.getByLabelText(/^Duração/)
+    await userEvent.clear(duracao)
+    if (valor !== '') await userEvent.type(duracao, valor)
+    await userEvent.click(formulario.getByRole('button', { name: 'Adicionar visita' }))
+
+    expect(formulario.getByText('A duração deve ser de 1 a 1440 minutos.')).toBeInTheDocument()
+    expect(duracao).toHaveAttribute('aria-invalid', 'true')
+    expect(criar).not.toHaveBeenCalled()
+  })
+
+  it.each([1, 1440])('RF23: aceita o limite de %s minutos', async (valor) => {
+    criar.mockResolvedValue({ ...retorno, duracaoMinutos: valor })
+    renderizarAba(<AbaVisitas />, { perfil: 'PESQUISADOR' })
+    await screen.findByText('Dia 0 · Triagem')
+    const formulario = within(screen.getByRole('form', { name: 'Nova visita' }))
+
+    await userEvent.type(formulario.getByLabelText(/^Nome da visita/), 'Retorno')
+    await userEvent.type(formulario.getByLabelText(/^Dia previsto/), '5')
+    const duracao = formulario.getByLabelText(/^Duração/)
+    await userEvent.clear(duracao)
+    await userEvent.type(duracao, String(valor))
+    await userEvent.click(formulario.getByRole('button', { name: 'Adicionar visita' }))
+
+    expect(criar).toHaveBeenCalledWith(estudoBase.id, { nome: 'Retorno', diaPrevisto: 5, tolerancia: 0, duracaoMinutos: valor })
+  })
+
+  it('RF23: mostra DURACAO_INVALIDA junto ao campo e mantém o que foi digitado', async () => {
+    criar.mockRejectedValue(erroHttp(400, 'A duração deve ser de 1 a 1440 minutos.', 'DURACAO_INVALIDA'))
+    renderizarAba(<AbaVisitas />, { perfil: 'PESQUISADOR' })
+    await screen.findByText('Dia 0 · Triagem')
+    const formulario = within(screen.getByRole('form', { name: 'Nova visita' }))
+    await userEvent.type(formulario.getByLabelText(/^Nome da visita/), 'Retorno')
+    await userEvent.type(formulario.getByLabelText(/^Dia previsto/), '5')
+    const duracao = formulario.getByLabelText(/^Duração/)
+    await userEvent.clear(duracao)
+    await userEvent.type(duracao, '90')
+    await userEvent.click(formulario.getByRole('button', { name: 'Adicionar visita' }))
+
+    expect(await formulario.findByText('A duração deve ser de 1 a 1440 minutos.')).toBeInTheDocument()
+    expect(formulario.queryByRole('alert')).not.toBeInTheDocument()
+    expect(duracao).toHaveValue(90)
+    expect(formulario.getByLabelText(/^Nome da visita/)).toHaveValue('Retorno')
+    expect(duracao).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('RF23: exibe minutos restantes junto às horas', async () => {
+    listar.mockResolvedValue([{ ...retorno, duracaoMinutos: 125 }, { ...inicial, duracaoMinutos: 119 }])
+    renderizarAba(<AbaVisitas />, { perfil: 'PESQUISADOR' })
+    expect(await screen.findByText('Duração: 2 h 5 min')).toBeInTheDocument()
+    expect(screen.getByText('Duração: 119 min')).toBeInTheDocument()
   })
 
   it('mostra a mensagem do servidor quando o dia previsto se repete (409)', async () => {
@@ -128,6 +196,8 @@ describe('AbaVisitas (T49)', () => {
 
     expect(await screen.findByText('Dia 0 · Triagem')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('não está mais em planejamento')
+    expect(screen.getByText('Duração: 60 min')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Duração/)).not.toBeInTheDocument()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Excluir/ })).not.toBeInTheDocument()
   })
@@ -137,6 +207,8 @@ describe('AbaVisitas (T49)', () => {
 
     expect(await screen.findByText('Dia 30 · Retorno mensal')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Seu perfil tem acesso apenas para consulta')
+    expect(screen.getByText('Duração: 2 h')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Duração/)).not.toBeInTheDocument()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
   })
 
@@ -201,12 +273,33 @@ describe('AbaVisitas (T49)', () => {
     const formulario = screen.getByRole('form', { name: 'Editar visita' })
     expect(within(formulario).getByLabelText(/^Nome da visita/)).toHaveValue('Retorno mensal')
     expect(within(formulario).getByLabelText(/^Dia previsto/)).toHaveValue('30')
+    const duracao = within(formulario).getByLabelText(/^Duração/)
+    expect(duracao).toHaveValue(120)
+    await userEvent.clear(duracao)
+    await userEvent.type(duracao, '125')
     await userEvent.clear(within(formulario).getByLabelText(/^Tolerância/))
     await userEvent.type(within(formulario).getByLabelText(/^Tolerância/), '7')
     await userEvent.click(within(formulario).getByRole('button', { name: /Salvar/ }))
 
-    expect(atualizar).toHaveBeenCalledWith(estudoBase.id, 'v-2', { nome: 'Retorno mensal', diaPrevisto: 30, tolerancia: 7 })
+    expect(atualizar).toHaveBeenCalledWith(estudoBase.id, 'v-2', { nome: 'Retorno mensal', diaPrevisto: 30, tolerancia: 7, duracaoMinutos: 125 })
     expect(listar).toHaveBeenCalledTimes(2)
+  })
+
+  it('RF23: erro de duração na edição mantém o formulário com o valor digitado', async () => {
+    atualizar.mockRejectedValue(erroHttp(400, 'A duração deve ser de 1 a 1440 minutos.', 'DURACAO_INVALIDA'))
+    renderizarAba(<AbaVisitas />, { perfil: 'PESQUISADOR' })
+    await screen.findByText('Dia 30 · Retorno mensal')
+    await userEvent.click(screen.getByRole('button', { name: 'Editar visita Retorno mensal' }))
+    const formulario = within(screen.getByRole('form', { name: 'Editar visita' }))
+    const duracao = formulario.getByLabelText(/^Duração/)
+    await userEvent.clear(duracao)
+    await userEvent.type(duracao, '90')
+    await userEvent.click(formulario.getByRole('button', { name: 'Salvar visita' }))
+
+    expect(await formulario.findByText('A duração deve ser de 1 a 1440 minutos.')).toBeInTheDocument()
+    expect(duracao).toHaveValue(90)
+    expect(formulario.getByLabelText(/^Nome da visita/)).toHaveValue('Retorno mensal')
+    expect(formulario.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('edita uma atividade existente', async () => {

@@ -64,7 +64,7 @@ class AvaliacaoHistoricoTest {
                 "{\"tipo\":\"EXCLUSAO\",\"titulo\":\"Gestante\",\"descricao\":\"Em gestação\"}")
                 .andExpect(status().isCreated()));
         enviar(false, "/api/estudos/" + estudo + "/visitas", pesquisador,
-                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0}").andExpect(status().isCreated());
+                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}").andExpect(status().isCreated());
         enviar(false, "/api/estudos/" + estudo + "/transicoes", pesquisador, "{\"destino\":\"RECRUTAMENTO\"}")
                 .andExpect(status().isOk());
         String candidato = id(enviar(false, "/api/estudos/" + estudo + "/candidatos", coordenador,

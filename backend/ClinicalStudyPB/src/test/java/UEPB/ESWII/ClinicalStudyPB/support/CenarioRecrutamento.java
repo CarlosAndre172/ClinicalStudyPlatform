@@ -67,7 +67,7 @@ public final class CenarioRecrutamento {
     public static String criarVisita(MockMvc mvc, String token, String estudoId, String nome, int dia)
             throws Exception {
         return id(enviar(mvc, "POST", "/api/estudos/" + estudoId + "/visitas", token,
-                "{\"nome\":\"" + nome + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":0}")
+                "{\"nome\":\"" + nome + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":0,\"duracaoMinutos\":60}")
                 .andExpect(status().isCreated()));
     }
 
@@ -184,7 +184,7 @@ public final class CenarioRecrutamento {
     public static String visitaPrevista(MockMvc mvc, String token, String estudoId, String nome, int dia,
             int tolerancia) throws Exception {
         return id(enviar(mvc, "POST", "/api/estudos/" + estudoId + "/visitas", token,
-                "{\"nome\":\"" + nome + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":" + tolerancia + "}")
+                "{\"nome\":\"" + nome + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":" + tolerancia + ",\"duracaoMinutos\":60}")
                 .andExpect(status().isCreated()));
     }
 

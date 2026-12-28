@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoResponse;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.ErroResponse;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaResponse;
 import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
@@ -25,12 +26,16 @@ import UEPB.ESWII.ClinicalStudyPB.security.Operacao;
 import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.VisitaService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api")
-@Tag(name = "Visitas planejadas", description = "RF06 — Visitas do protocolo (dia previsto, tolerância) e suas ações; escrita do pesquisador só com o estudo em planejamento")
+@Tag(name = "Visitas planejadas", description = "RF06/RF23 — Visitas do protocolo (dia previsto, tolerância, duração) e suas ações; escrita do pesquisador só com o estudo em planejamento")
 public class VisitaController {
 
     private final VisitaService visitaService;
@@ -44,7 +49,7 @@ public class VisitaController {
 
     @GetMapping("/estudos/{estudoId}/visitas")
     @PreAuthorize(Permissoes.LEITURA)
-    @Operation(summary = "Listar as visitas do estudo", description = "Visitas ordenadas pelo dia previsto, já com as suas ações.")
+    @Operation(summary = "Listar as visitas do estudo", description = "Visitas ordenadas pelo dia previsto, com a duração e as suas ações.")
     public List<VisitaResponse> listar(@PathVariable UUID estudoId) {
         autorizacao.exigir(estudoId, Operacao.LER);
         return visitaService.listar(estudoId);
@@ -53,7 +58,23 @@ public class VisitaController {
     @PostMapping("/estudos/{estudoId}/visitas")
     @PreAuthorize(Permissoes.ESCRITA_PLANEJAMENTO)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Cadastrar visita planejada", description = "Dois dias previstos iguais no mesmo estudo são recusados (409).")
+    @Operation(summary = "Cadastrar visita planejada",
+            description = "Duração obrigatória de 1 a 1440 minutos (400 DURACAO_INVALIDA). "
+                    + "Dois dias previstos iguais ou estudo fora de planejamento são recusados (409).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Visita criada.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = VisitaResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos, corpo malformado ou duração inválida (DURACAO_INVALIDA).",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Token ausente ou inválido.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Acesso negado.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Estudo ou visita não encontrado, ou estudo não legível.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "409", description = "ESTUDO_FORA_DE_PLANEJAMENTO ou VISITA_DIA_DUPLICADO.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class)))
+    })
     public VisitaResponse criar(@PathVariable UUID estudoId, @Valid @RequestBody VisitaRequest dados) {
         autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);
         return visitaService.criar(estudoId, dados);
@@ -61,7 +82,23 @@ public class VisitaController {
 
     @PutMapping("/estudos/{estudoId}/visitas/{id}")
     @PreAuthorize(Permissoes.ESCRITA_PLANEJAMENTO)
-    @Operation(summary = "Atualizar visita planejada")
+    @Operation(summary = "Atualizar visita planejada",
+            description = "Duração obrigatória de 1 a 1440 minutos (400 DURACAO_INVALIDA). "
+                    + "A edição só é permitida em planejamento (409 ESTUDO_FORA_DE_PLANEJAMENTO).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Visita atualizada.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = VisitaResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos, corpo malformado ou duração inválida (DURACAO_INVALIDA).",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Token ausente ou inválido.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Acesso negado.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Estudo ou visita não encontrado, ou estudo não legível.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class))),
+            @ApiResponse(responseCode = "409", description = "ESTUDO_FORA_DE_PLANEJAMENTO ou VISITA_DIA_DUPLICADO.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErroResponse.class)))
+    })
     public VisitaResponse atualizar(@PathVariable UUID estudoId, @PathVariable UUID id,
             @Valid @RequestBody VisitaRequest dados) {
         autorizacao.exigir(estudoId, Operacao.ESCREVER_PLANEJAMENTO);

@@ -97,7 +97,7 @@ def criar_estudo_em_recrutamento(pesquisador, id_pesquisador, limite):
     esperado("critério de exclusão (201)", requisitar("POST", f"{base}/criterios", {
         "tipo": "EXCLUSAO", "descricao": "Impedimento simulado ao acompanhamento"}, token=pesquisador), 201)
     esperado("visita de triagem (201)", requisitar("POST", f"{base}/visitas", {
-        "nome": "Triagem", "diaPrevisto": 0, "tolerancia": 0}, token=pesquisador), 201)
+        "nome": "Triagem", "diaPrevisto": 0, "tolerancia": 0, "duracaoMinutos": 60}, token=pesquisador), 201)
     esperado("estudo avança para RECRUTAMENTO (200)",
              requisitar("POST", f"{base}/transicoes", {"destino": "RECRUTAMENTO"}, token=pesquisador), 200)
     return estudo_id

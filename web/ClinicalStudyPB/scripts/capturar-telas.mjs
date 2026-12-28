@@ -70,7 +70,7 @@ await api('POST', `${base}/criterios`, {
 await api('POST', `${base}/criterios`, {
   tipo: 'EXCLUSAO', titulo: 'Gestante', descricao: 'Estar em gestação no momento da triagem',
 }, pesquisadorToken)
-const visita = await api('POST', `${base}/visitas`, { nome: 'Triagem', diaPrevisto: 0, tolerancia: 0 }, pesquisadorToken)
+const visita = await api('POST', `${base}/visitas`, { nome: 'Triagem', diaPrevisto: 0, tolerancia: 0, duracaoMinutos: 60 }, pesquisadorToken)
 await api('POST', `/api/visitas/${visita.id}/acoes`, {
   nome: 'Aferir pressão arterial', descricao: 'Medida simulada', categoria: 'AVALIACAO_CLINICA',
 }, pesquisadorToken)

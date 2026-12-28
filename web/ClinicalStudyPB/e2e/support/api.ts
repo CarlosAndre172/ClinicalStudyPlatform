@@ -145,8 +145,8 @@ export class ApiE2E {
     return ((await resposta.json()) as { id: string }).id
   }
 
-  async criarVisita(estudoId: string, nome: string, diaPrevisto: number, tolerancia = 0) {
-    const resposta = await this.chamar('post', `/api/estudos/${estudoId}/visitas`, { nome, diaPrevisto, tolerancia })
+  async criarVisita(estudoId: string, nome: string, diaPrevisto: number, tolerancia = 0, duracaoMinutos = 60) {
+    const resposta = await this.chamar('post', `/api/estudos/${estudoId}/visitas`, { nome, diaPrevisto, tolerancia, duracaoMinutos })
     return ((await resposta.json()) as { id: string }).id
   }
 

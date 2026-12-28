@@ -42,7 +42,10 @@ class DuracaoDeVisitaTest {
     void rejeitaDuracaoInvalida(Integer duracao) {
         assertThatThrownBy(() -> DuracaoDeVisita.valida(duracao))
                 .isInstanceOfSatisfying(ValidacaoRegraException.class,
-                        erro -> assertThat(erro.getCodigo()).isEqualTo("DURACAO_INVALIDA"));
+                        erro -> {
+                            assertThat(erro.getCodigo()).isEqualTo("DURACAO_INVALIDA");
+                            assertThat(erro.getMessage()).isEqualTo("A duração deve ser de 1 a 1440 minutos.");
+                        });
     }
 
     @ParameterizedTest
