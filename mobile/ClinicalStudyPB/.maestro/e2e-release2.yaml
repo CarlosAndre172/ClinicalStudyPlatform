@@ -13,10 +13,15 @@ env:
     clearState: true
 
 # Login
-# A primeira abertura após a instalação, no emulador do CI (sem GPU), pode passar de 30 s: só ela tem folga maior.
+# No emulador do CI (sem GPU) o launcher do Android pode travar e cobrir o app com "... isn't responding".
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
 - extendedWaitUntil:
     visible: "Aplicativo do participante"
-    timeout: 120000
+    timeout: 60000
 - tapOn:
     id: campo-email
 - inputText: ${EMAIL}
