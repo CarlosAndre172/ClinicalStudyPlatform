@@ -11,12 +11,13 @@ public record VisitaResponse(
         String nome,
         int diaPrevisto,
         int tolerancia,
+        int duracaoMinutos,
         int ordem,
         List<AcaoResponse> acoes) {
 
     public static VisitaResponse de(VisitaPlanejada visita) {
         return new VisitaResponse(visita.getId(), visita.getEstudo().getId(), visita.getNome(),
-                visita.getDiaPrevisto(), visita.getTolerancia(), visita.getOrdem(),
+                visita.getDiaPrevisto(), visita.getTolerancia(), visita.getDuracaoMinutos(), visita.getOrdem(),
                 visita.getAcoes().stream().map(AcaoResponse::de).toList());
     }
 }

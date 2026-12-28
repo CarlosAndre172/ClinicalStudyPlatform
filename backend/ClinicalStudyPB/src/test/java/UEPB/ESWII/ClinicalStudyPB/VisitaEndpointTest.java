@@ -61,7 +61,7 @@ class VisitaEndpointTest {
     }
 
     @Test
-    @DisplayName("201 ao criar a visita: devolve o dia, a tolerância, a ordem e a lista de ações vazia")
+    @DisplayName("201 ao criar a visita: devolve o dia, a tolerância, a duração, a ordem e as ações")
     void criaVisita() throws Exception {
         enviar(mvc, "POST", urlVisitas(), pesquisador, corpoVisita("Triagem", 0, 2))
                 .andExpect(status().isCreated())
@@ -70,6 +70,7 @@ class VisitaEndpointTest {
                 .andExpect(jsonPath("$.nome").value("Triagem"))
                 .andExpect(jsonPath("$.diaPrevisto").value(0))
                 .andExpect(jsonPath("$.tolerancia").value(2))
+                .andExpect(jsonPath("$.duracaoMinutos").value(60))
                 .andExpect(jsonPath("$.ordem").value(1))
                 .andExpect(jsonPath("$.acoes", hasSize(0)));
     }
@@ -88,6 +89,7 @@ class VisitaEndpointTest {
         enviar(mvc, "GET", urlVisitas(), pesquisador, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].nome").value("Triagem")).andExpect(jsonPath("$[0].ordem").value(1))
+                .andExpect(jsonPath("$[0].duracaoMinutos").value(60))
                 .andExpect(jsonPath("$[0].acoes", hasSize(2)))
                 .andExpect(jsonPath("$[1].nome").value("Seguimento")).andExpect(jsonPath("$[1].ordem").value(2))
                 .andExpect(jsonPath("$[2].id").value(retorno)).andExpect(jsonPath("$[2].ordem").value(3));
@@ -120,7 +122,8 @@ class VisitaEndpointTest {
                 .andExpect(status().isCreated()));
 
         enviar(mvc, "PUT", urlVisitas() + "/" + a, pesquisador, corpoVisita("A", 20, 5)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.diaPrevisto").value(20)).andExpect(jsonPath("$.tolerancia").value(5));
+                .andExpect(jsonPath("$.diaPrevisto").value(20)).andExpect(jsonPath("$.tolerancia").value(5))
+                .andExpect(jsonPath("$.duracaoMinutos").value(60));
         enviar(mvc, "GET", urlVisitas(), pesquisador, null)
                 .andExpect(jsonPath("$[0].nome").value("B")).andExpect(jsonPath("$[1].nome").value("A"));
 
