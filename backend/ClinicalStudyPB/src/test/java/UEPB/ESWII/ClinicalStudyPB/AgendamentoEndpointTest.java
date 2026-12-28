@@ -1,5 +1,6 @@
 package UEPB.ESWII.ClinicalStudyPB;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
@@ -95,6 +96,8 @@ class AgendamentoEndpointTest {
     @Test
     @DisplayName("Coordenador agenda (201 com Location) e reagenda (200) uma visita")
     void criaEAtualizaAgendamento() throws Exception {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("UPDATE visitas_planejadas SET duracao_minutos = ? WHERE id = CAST(? AS UUID)", 90, TRIAGEM);
         String hoje = LocalDate.now(clock).toString();
         String resposta = mvc.perform(post("/api/participacoes/{id}/visitas-agendadas", PARTICIPACAO_P3)
                         .header("Authorization", coordenador)
@@ -107,6 +110,9 @@ class AgendamentoEndpointTest {
                 .andExpect(jsonPath("$.dataHora").value(matchesPattern(ISO_COM_FUSO)))
                 .andReturn().getResponse().getContentAsString();
         String id = com.jayway.jsonpath.JsonPath.read(resposta, "$.id");
+        // RF23: verifica a duração realmente persistida, antes de expô-la nos DTOs da agenda (T181).
+        assertThat(jdbc.queryForObject("SELECT duracao_minutos FROM visitas_agendadas WHERE id = CAST(? AS UUID)",
+                Integer.class, id)).isEqualTo(90);
 
         mvc.perform(put("/api/visitas-agendadas/{id}", id)
                         .header("Authorization", coordenador)

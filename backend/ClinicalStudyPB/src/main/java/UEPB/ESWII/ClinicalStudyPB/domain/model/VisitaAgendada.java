@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoVisita;
+import UEPB.ESWII.ClinicalStudyPB.domain.regra.DuracaoDeVisita;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -26,8 +27,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Visita real de um participante: instância de uma {@link VisitaPlanejada}. Só guarda dados; a conta da janela de
- * datas fica em {@link VisitaPlanejada} e as regras de agendamento e de desfecho ficam em serviço.
+ * Visita real de um participante: instância de uma {@link VisitaPlanejada}. A conta da janela de datas
+ * fica em {@link VisitaPlanejada} e as regras de agendamento e de desfecho ficam em serviço.
+ * A duração é armazenada na visita agendada e o término é calculado a partir do início.
  *
  * <p>{@code versao} é o controle de versão otimista: dois desfechos simultâneos para a mesma visita não podem
  * dar certo ao mesmo tempo.</p>
@@ -57,6 +59,10 @@ public class VisitaAgendada {
 
     @Column(name = "data_hora_agendada", nullable = false)
     private LocalDateTime dataHoraAgendada;
+
+    /** Duração da visita agendada, em minutos (RF23). */
+    @Column(name = "duracao_minutos", nullable = false)
+    private int duracaoMinutos = DuracaoDeVisita.PADRAO;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -115,6 +121,17 @@ public class VisitaAgendada {
         if (alteradoPor == null) {
             alteradoPor = criadoPor;
         }
+    }
+
+    /** Define a duração da visita agendada, respeitando os limites do RF23. */
+    public void setDuracaoMinutos(int duracaoMinutos) {
+        DuracaoDeVisita.valida(duracaoMinutos);
+        this.duracaoMinutos = duracaoMinutos;
+    }
+
+    /** Calcula o término a partir do início agendado e da duração, sem persistir outra data. */
+    public LocalDateTime dataHoraTermino() {
+        return dataHoraAgendada.plusMinutes(duracaoMinutos);
     }
 
     public boolean estaAgendada() {

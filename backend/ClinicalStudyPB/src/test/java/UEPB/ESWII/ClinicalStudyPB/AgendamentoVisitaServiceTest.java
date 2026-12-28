@@ -157,6 +157,33 @@ class AgendamentoVisitaServiceTest {
     }
 
     @Test
+    @DisplayName("RF23: agendamento copia a duração da visita prevista")
+    void agendamentoCopiaDuracaoDaVisitaPrevista() {
+        visita.setDuracaoMinutos(90);
+        LocalDateTime inicio = HOJE.atTime(10, 0);
+
+        VisitaAgendada salva = service.agendarVisita(participacao, visita, inicio, usuario);
+
+        assertThat(salva.getDuracaoMinutos()).isEqualTo(90);
+        assertThat(salva.dataHoraTermino()).isEqualTo(HOJE.atTime(11, 30));
+    }
+
+    @Test
+    @DisplayName("RF23: reagendamento preserva a duração original, mesmo se a prevista mudar")
+    void reagendamentoPreservaDuracaoOriginal() {
+        visita.setDuracaoMinutos(90);
+        VisitaAgendada agendada = service.agendarVisita(participacao, visita, HOJE.atTime(10, 0), usuario);
+        visita.setDuracaoMinutos(120);
+        LocalDateTime novoInicio = HOJE.plusDays(1).atTime(11, 0);
+
+        VisitaAgendada salva = service.reagendarVisita(agendada, novoInicio, usuario);
+
+        assertThat(salva.getDataHoraAgendada()).isEqualTo(novoInicio);
+        assertThat(salva.getDuracaoMinutos()).isEqualTo(90);
+        assertThat(salva.dataHoraTermino()).isEqualTo(novoInicio.plusMinutes(90));
+    }
+
+    @Test
     @DisplayName("Reagenda somente visita AGENDADA e mantém validação da mesma janela")
     void reagendaVisitaAgendadaNaMesmaJanela() {
         VisitaAgendada agendada = visitaAgendada(SituacaoVisita.AGENDADA);

@@ -119,6 +119,7 @@ class VisitaServiceTest {
 
         assertThat(criada.nome()).isEqualTo("Triagem");
         assertThat(criada.diaPrevisto()).isZero();
+        assertThat(criada.duracaoMinutos()).isEqualTo(60);
         assertThat(criada.ordem()).isEqualTo(1);
         assertThat(criada.acoes()).isEmpty();
     }
@@ -209,6 +210,17 @@ class VisitaServiceTest {
 
         assertThat(listada.acoes()).extracting(AcaoResponse::nome).containsExactly("Hemograma");
         assertThat(visita.getAcoes()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("RF23: a resposta carrega a duração armazenada na visita prevista")
+    void respostaIncluiDuracaoRegistrada() {
+        VisitaPlanejada visita = existente("Triagem", 0);
+        visita.setDuracaoMinutos(90);
+
+        VisitaResponse listada = service.listar(estudo.getId()).get(0);
+
+        assertThat(listada.duracaoMinutos()).isEqualTo(90);
     }
 
     // ---------- estado bloqueado

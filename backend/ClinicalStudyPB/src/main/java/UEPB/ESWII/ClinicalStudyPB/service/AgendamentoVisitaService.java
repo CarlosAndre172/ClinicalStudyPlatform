@@ -45,6 +45,7 @@ public class AgendamentoVisitaService {
         VisitaAgendada visita = new VisitaAgendada();
         visita.setParticipacao(participacao);
         visita.setVisitaPlanejada(visitaPlanejada);
+        visita.setDuracaoMinutos(visitaPlanejada.getDuracaoMinutos());
         visita.setDataHoraAgendada(dataAgendada);
         visita.setSituacao(SituacaoVisita.AGENDADA);
         visita.setCriadoPor(usuario);
@@ -69,6 +70,7 @@ public class AgendamentoVisitaService {
         validarRegrasDeAgendamento(visitaAgendada.getParticipacao(),
                 visitaAgendada.getVisitaPlanejada(), novaData);
 
+        // RF23: o reagendamento altera o horário, mas mantém a duração registrada no agendamento.
         visitaAgendada.setDataHoraAgendada(novaData);
         // Ajuste 5 (T130, RQ-T130-04): uma confirmação de presença vale para uma data; qualquer reagendamento a limpa.
         visitaAgendada.limparConfirmacao();
