@@ -89,7 +89,8 @@ O cenário verifica o cadastro e a exibição de uma visita com 120 minutos, con
 
 ## 5. Limitações e acompanhamento
 
-- Foi executado o E2E focalizado com PostgreSQL real. A suíte completa de testes Java em PostgreSQL e a regressão E2E completa ficam para os respectivos jobs do CI; não se afirma que foram executadas localmente.
-- Nenhuma tela Mobile foi alterada (apenas o tipo compartilhado regenerado). A checagem de tipos e os testes Mobile da suíte completa ficam para o CI.
+- Foi executado o E2E focalizado com PostgreSQL real. A suíte completa de testes Java em PostgreSQL é executada no workflow CI das PRs. Já o workflow E2E Web executa apenas os testes smoke nas PRs (para `develop` e `main`) e a regressão completa nos pushes para `main`. A suíte Java em PostgreSQL e a regressão E2E completa não foram executadas localmente.
+- Na PR #16, os workflows CI (incluindo PostgreSQL e Mobile) e E2E Web (Smoke) foram aprovados para o commit `1faba70`. Novas alterações exigem nova conferência do CI; a aprovação do smoke não comprova a execução da regressão E2E completa.
+- Nenhuma tela Mobile foi alterada (apenas o tipo compartilhado regenerado). A checagem de tipos, o lint e os testes Mobile foram validados no CI, não localmente.
 - Durante a instalação Web, o npm informou incompatibilidade de versão de Node.js de algumas dependências e vulnerabilidades no conjunto de dependências existente. Os testes e o build passaram. Não houve alteração de versões ou do lockfile nesta task; a avaliação dessas dependências deve ocorrer separadamente.
 - A aprovação e integração do Pull Request dependem da revisão da equipe. A T180 tratará a sobreposição de horários, e a T181/T182 ampliarão os contratos e telas de agenda.
