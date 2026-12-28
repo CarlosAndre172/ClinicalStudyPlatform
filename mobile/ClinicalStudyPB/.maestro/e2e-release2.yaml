@@ -13,9 +13,10 @@ env:
     clearState: true
 
 # Login
+# A primeira abertura após a instalação, no emulador do CI (sem GPU), pode passar de 30 s: só ela tem folga maior.
 - extendedWaitUntil:
     visible: "Aplicativo do participante"
-    timeout: 30000
+    timeout: 120000
 - tapOn:
     id: campo-email
 - inputText: ${EMAIL}
