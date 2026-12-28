@@ -17,6 +17,7 @@ import type {
 } from '../api/tipos'
 import type { Estudo, StatusEstudo } from '../types/estudo'
 import type { PerfilUsuario } from '../types/usuario'
+import { MENSAGEM_DURACAO_INVALIDA, duracaoValida } from '../utils/duracaoVisita'
 import { mock, novoId, perfilDoToken, tokenMock } from './dados'
 
 // Respostas fictícias para cada endpoint do contrato (docs/api/openapi-sprint2.yaml), mais o login e a
@@ -233,7 +234,11 @@ export const handlers = [
     if (mock.estado.visitas.some((v) => v.estudoId === estudo.id && v.diaPrevisto === dados.diaPrevisto)) {
       return conflito('VISITA_DIA_DUPLICADO', 'Já existe uma visita prevista para esse dia neste estudo')
     }
-    const criada: VisitaResponse = { id: novoId('d'), estudoId: estudo.id, nome: dados.nome.trim(), diaPrevisto: dados.diaPrevisto, tolerancia: dados.tolerancia, ordem: 99, acoes: [] }
+    if (!duracaoValida(dados.duracaoMinutos)) return erro(400, MENSAGEM_DURACAO_INVALIDA, 'DURACAO_INVALIDA')
+    const criada: VisitaResponse = {
+      id: novoId('d'), estudoId: estudo.id, nome: dados.nome.trim(), diaPrevisto: dados.diaPrevisto,
+      tolerancia: dados.tolerancia, duracaoMinutos: dados.duracaoMinutos, ordem: 99, acoes: [],
+    }
     mock.estado.visitas.push(criada)
     recalcularOrdem(estudo.id)
     return json(criada, 201)
@@ -253,7 +258,9 @@ export const handlers = [
     if (mock.estado.visitas.some((v) => v.estudoId === estudo.id && v.id !== visita.id && v.diaPrevisto === dados.diaPrevisto)) {
       return conflito('VISITA_DIA_DUPLICADO', 'Já existe uma visita prevista para esse dia neste estudo')
     }
-    Object.assign(visita, { nome: dados.nome.trim(), diaPrevisto: dados.diaPrevisto, tolerancia: dados.tolerancia })
+    if (!duracaoValida(dados.duracaoMinutos)) return erro(400, MENSAGEM_DURACAO_INVALIDA, 'DURACAO_INVALIDA')
+    Object.assign(visita, { nome: dados.nome.trim(), diaPrevisto: dados.diaPrevisto,
+      tolerancia: dados.tolerancia, duracaoMinutos: dados.duracaoMinutos })
     recalcularOrdem(estudo.id)
     return json(visita)
   }),

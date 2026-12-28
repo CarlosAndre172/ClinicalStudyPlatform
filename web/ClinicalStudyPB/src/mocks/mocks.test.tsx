@@ -76,6 +76,23 @@ describe('Mock Service Worker (T40)', () => {
     expect(resumos.map((r) => r.textContent)).toEqual(['Dia 0 · Visita inicial', 'Dia 30 · Retorno mensal'])
   })
 
+  it('RF23: o mock grava e atualiza a duração; não aceita duração inválida', async () => {
+    const dados = { nome: 'Retorno', diaPrevisto: 5, tolerancia: 0, duracaoMinutos: 90 }
+    const criada = await visitasApi.criar(ESTUDO_PLANEJAMENTO, dados)
+    expect(criada.duracaoMinutos).toBe(90)
+    const editada = await visitasApi.atualizar(ESTUDO_PLANEJAMENTO, criada.id, { ...dados, duracaoMinutos: 120 })
+    expect(editada.duracaoMinutos).toBe(120)
+
+    await expect(visitasApi.criar(ESTUDO_PLANEJAMENTO, { ...dados, diaPrevisto: 6, duracaoMinutos: 0 }))
+      .rejects.toMatchObject({ response: { status: 400, data: { codigo: 'DURACAO_INVALIDA' } } })
+    await expect(visitasApi.atualizar(ESTUDO_PLANEJAMENTO, criada.id, { ...dados, duracaoMinutos: 1441 }))
+      .rejects.toMatchObject({ response: { status: 400, data: { codigo: 'DURACAO_INVALIDA' } } })
+
+    const visitas = await visitasApi.listar(ESTUDO_PLANEJAMENTO)
+    expect(visitas).toHaveLength(2)
+    expect(visitas.find((visita) => visita.id === criada.id)?.duracaoMinutos).toBe(120)
+  })
+
   it('a aba de candidatos lista, filtra e cadastra no mock', async () => {
     salvarToken(tokenMock('COORDENADOR'))
     renderizarAba(<AbaCandidatos />, { perfil: 'COORDENADOR', estudo: estudo(ESTUDO_RECRUTAMENTO, 'RECRUTAMENTO') })
