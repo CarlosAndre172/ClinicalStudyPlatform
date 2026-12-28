@@ -30,6 +30,7 @@ import UEPB.ESWII.ClinicalStudyPB.security.Permissoes;
 import UEPB.ESWII.ClinicalStudyPB.service.AgendamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -77,7 +78,9 @@ public class AgendamentoController {
     @PreAuthorize(Permissoes.ESCRITA_RECRUTAMENTO)
     @Operation(summary = "Agendar uma visita do participante",
             description = "Agenda uma visita prevista dentro da janela válida. A escrita é exclusiva do coordenador; "
-                    + "a data e hora recebidas são locais, sem fuso.")
+                    + "a data e hora recebidas são locais, sem fuso. A duração é copiada da visita prevista. "
+                    + "O RF23 impede sobreposição de horários da mesma pessoa (409 `CONFLITO_DE_HORARIO`). "
+                    + "Visitas canceladas não bloqueiam e fim igual ao início é permitido.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Visita agendada"),
             @ApiResponse(responseCode = "400", description = "Dados inválidos ou data no passado",
@@ -88,8 +91,12 @@ public class AgendamentoController {
                     content = @Content(schema = @Schema(implementation = ErroResponse.class))),
             @ApiResponse(responseCode = "404", description = "Participação ou visita prevista não encontrada",
                     content = @Content(schema = @Schema(implementation = ErroResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Estudo fora de estado, visita já agendada ou data fora da janela",
-                    content = @Content(schema = @Schema(implementation = ErroResponse.class)))
+            @ApiResponse(responseCode = "409", description = "Estudo fora de estado, visita já agendada ou data fora da janela. "
+                    + ErroResponse.DESCRICAO_CONFLITO_HORARIO,
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErroResponse.class),
+                            examples = @ExampleObject(name = "CONFLITO_DE_HORARIO",
+                                    value = ErroResponse.EXEMPLO_CONFLITO_HORARIO)))
     })
     public ResponseEntity<VisitaAgendadaResponse> agendar(@PathVariable UUID participacaoId,
             @Valid @RequestBody VisitaAgendadaRequest dados, @AuthenticationPrincipal Jwt jwt) {
@@ -105,7 +112,9 @@ public class AgendamentoController {
     @PreAuthorize(Permissoes.ESCRITA_RECRUTAMENTO)
     @Operation(summary = "Reagendar uma visita",
             description = "Altera a data e hora de uma visita ainda AGENDADA, respeitando a mesma janela. "
-                    + "A escrita é exclusiva do coordenador; a data e hora recebidas são locais, sem fuso.")
+                    + "A escrita é exclusiva do coordenador; a data e hora recebidas são locais, sem fuso. "
+                    + "Mantém a duração registrada e ignora a própria visita no conflito "
+                    + "(409 `CONFLITO_DE_HORARIO`, RF23).")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Visita reagendada"),
             @ApiResponse(responseCode = "400", description = "Dados inválidos ou data no passado",
@@ -116,8 +125,12 @@ public class AgendamentoController {
                     content = @Content(schema = @Schema(implementation = ErroResponse.class))),
             @ApiResponse(responseCode = "404", description = "Visita agendada não encontrada",
                     content = @Content(schema = @Schema(implementation = ErroResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Estudo fora de estado, visita não agendada ou data fora da janela",
-                    content = @Content(schema = @Schema(implementation = ErroResponse.class)))
+            @ApiResponse(responseCode = "409", description = "Estudo fora de estado, visita não agendada ou data fora da janela. "
+                    + ErroResponse.DESCRICAO_CONFLITO_HORARIO,
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErroResponse.class),
+                            examples = @ExampleObject(name = "CONFLITO_DE_HORARIO",
+                                    value = ErroResponse.EXEMPLO_CONFLITO_HORARIO)))
     })
     public VisitaAgendadaResponse reagendar(@PathVariable UUID visitaAgendadaId,
             @Valid @RequestBody VisitaReagendamentoRequest dados, @AuthenticationPrincipal Jwt jwt) {

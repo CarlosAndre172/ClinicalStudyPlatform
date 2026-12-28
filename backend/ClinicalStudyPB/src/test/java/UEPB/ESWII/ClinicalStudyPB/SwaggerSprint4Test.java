@@ -4,12 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.FieldSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +26,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import UEPB.ESWII.ClinicalStudyPB.ContratoOpenApiSprint4Test.Operacao;
+import UEPB.ESWII.ClinicalStudyPB.controller.dto.ErroResponse;
+import UEPB.ESWII.ClinicalStudyPB.support.ContratoOpenApi;
 
 /**
  * T125 (RQ-T125-10): o que a aplicação publica em {@code /v3/api-docs} (o Swagger, escrito pelas anotações do
@@ -101,6 +108,72 @@ class SwaggerSprint4Test {
             assertThat(posicao).as(codigo + " na descrição do Swagger, depois do código anterior")
                     .isGreaterThan(anterior);
             anterior = posicao;
+        }
+    }
+
+    @Test
+    @DisplayName("T181: Swagger e YAML publicam duração, término e detalhes opcionais do erro")
+    void swaggerTemOsCamposDoRf23() {
+        ContratoOpenApi contrato = new ContratoOpenApi(Path.of("..", "..", "docs", "api", "openapi-sprint3.yaml"));
+        JsonNode schemas = documento.path("components").path("schemas");
+        for (String nome : List.of("VisitaAgendadaResponse", "AgendaItemResponse", "VisitaDoParticipanteResponse",
+                "MinhaVisitaResponse", "VisitaDoHistorico")) {
+            JsonNode schema = schemas.path(nome);
+            JsonNode campos = schema.path("properties");
+            assertThat(nomes(campos.fieldNames())).as(nome).isEqualTo(contrato.campos(nome).keySet());
+            assertThat(campos.path("duracaoMinutos").path("type").asText()).isEqualTo("integer");
+            assertThat(campos.path("dataHoraTermino").path("format").asText()).isEqualTo("date-time");
+            assertThat(schema.path("required").toString()).contains("\"duracaoMinutos\"", "\"dataHoraTermino\"");
+            boolean admiteNaoAgendada = nome.equals("VisitaDoParticipanteResponse") || nome.equals("VisitaDoHistorico");
+            JsonNode termino = campos.path("dataHoraTermino");
+            boolean aceitaNulo = termino.path("nullable").asBoolean()
+                    || (termino.path("type").isArray() && termino.path("type").toString().contains("\"null\""));
+            assertThat(aceitaNulo).isEqualTo(admiteNaoAgendada);
+        }
+
+        JsonNode erro = schemas.path("Erro");
+        Set<String> camposDoDto = new TreeSet<>();
+        Arrays.stream(ErroResponse.class.getRecordComponents()).forEach(c -> camposDoDto.add(c.getName()));
+        assertThat(nomes(erro.path("properties").fieldNames())).isEqualTo(camposDoDto);
+        assertThat(contrato.campos("Erro").keySet()).isEqualTo(camposDoDto);
+        JsonNode detalhes = erro.path("properties").path("detalhes");
+        assertThat(detalhes.path("type").asText()).isEqualTo("object");
+        assertThat(detalhes.path("additionalProperties").isBoolean()).isTrue();
+        assertThat(detalhes.path("additionalProperties").asBoolean()).isTrue();
+        assertThat(erro.path("required").toString()).doesNotContain("\"detalhes\"");
+        assertThat(contrato.obrigatorios("Erro")).doesNotContain("detalhes");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    @DisplayName("T181: agendar, reagendar e atender documentam o mesmo 409 com dados autorizados")
+    void swaggerDocumentaConflitoDeHorario() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        for (String assinatura : List.of("POST /api/participacoes/{participacaoId}/visitas-agendadas",
+                "PUT /api/visitas-agendadas/{visitaAgendadaId}",
+                "POST /api/solicitacoes/{solicitacaoId}/atendimento")) {
+            String[] partes = assinatura.split(" ", 2);
+            String arquivo = assinatura.contains("/solicitacoes/") ? "openapi-sprint4.yaml" : "openapi-sprint3.yaml";
+            ContratoOpenApi contrato = new ContratoOpenApi(Path.of("..", "..", "docs", "api", arquivo));
+            JsonNode respostaSwagger = documento.path("paths").path(partes[1]).path(partes[0].toLowerCase())
+                    .path("responses").path("409");
+            assertThat(respostaSwagger.path("description").asText()).contains("CONFLITO_DE_HORARIO", "sem detalhes");
+            Map<String, Object> respostaYaml = contrato.resposta(assinatura, "409");
+            assertThat((String) respostaYaml.get("description")).contains("CONFLITO_DE_HORARIO", "sem detalhes");
+
+            JsonNode conteudo = respostaSwagger.path("content").path("application/json");
+            assertThat(conteudo.path("schema").path("$ref").asText()).isEqualTo("#/components/schemas/Erro");
+            JsonNode exemploSwagger = conteudo.path("examples").path("CONFLITO_DE_HORARIO").path("value");
+            if (exemploSwagger.isTextual()) {
+                exemploSwagger = mapper.readTree(exemploSwagger.asText());
+            }
+            Map<String, Object> conteudoYaml = (Map<String, Object>) respostaYaml.get("content");
+            Map<String, Object> jsonYaml = (Map<String, Object>) conteudoYaml.get("application/json");
+            JsonNode exemploYaml = mapper.valueToTree(jsonYaml.get("example"));
+            assertThat(exemploSwagger).as(assinatura).isEqualTo(exemploYaml);
+            assertThat(exemploYaml.path("codigoRegra").asText()).isEqualTo("CONFLITO_DE_HORARIO");
+            assertThat(nomes(exemploYaml.path("detalhes").fieldNames())).containsExactlyInAnyOrder(
+                    "visitaAgendadaId", "visitaNome", "estudoTitulo", "dataHora", "dataHoraTermino");
         }
     }
 

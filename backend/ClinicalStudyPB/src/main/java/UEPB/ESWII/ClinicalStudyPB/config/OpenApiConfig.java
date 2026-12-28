@@ -2,6 +2,7 @@ package UEPB.ESWII.ClinicalStudyPB.config;
 
 import java.util.List;
 
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
@@ -34,6 +36,29 @@ public class OpenApiConfig {
             "/swagger-ui.html",
             "/swagger-ui/**"
     };
+
+    /** RF23: publica detalhes como objeto livre, conforme o contrato e o JSON real do tratamento de erros. */
+    @Bean
+    public OpenApiCustomizer detalhesDoErroComoObjeto() {
+        return openApi -> {
+            var componentes = openApi.getComponents();
+            if (componentes == null || componentes.getSchemas() == null) {
+                return;
+            }
+
+            var erro = componentes.getSchemas().get("Erro");
+            if (erro == null || erro.getProperties() == null || !erro.getProperties().containsKey("detalhes")) {
+                return;
+            }
+
+            // O Springdoc resolveu o Map<String, Object> do DTO como string; corrigir só o schema publicado.
+            var propriedade = (io.swagger.v3.oas.models.media.Schema<?>) erro.getProperties().get("detalhes");
+            ObjectSchema detalhes = new ObjectSchema();
+            detalhes.setDescription(propriedade.getDescription());
+            detalhes.setAdditionalProperties(Boolean.TRUE);
+            erro.addProperty("detalhes", detalhes);
+        };
+    }
 
     @Bean
     public OpenAPI clinicalStudyOpenAPI() {
