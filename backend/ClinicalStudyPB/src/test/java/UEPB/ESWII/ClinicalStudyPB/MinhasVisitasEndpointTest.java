@@ -162,6 +162,8 @@ class MinhasVisitasEndpointTest {
                 .andExpect(jsonPath("$[0].situacao").value("AGENDADA"))
                 .andExpect(jsonPath("$[0].dataHora").value(org.hamcrest.Matchers.matchesPattern(
                         "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([+-]\\d{2}:\\d{2}|Z)")))
+                .andExpect(jsonPath("$[0].duracaoMinutos").value(60))
+                .andExpect(jsonPath("$[0].dataHoraTermino").isNotEmpty())
                 .andExpect(jsonPath("$[0].atividades[0]").value("Peso"))
                 .andExpect(jsonPath("$[0].atividades[1]").value("Pressao arterial"))
                 .andExpect(jsonPath("$[1].atividades", hasSize(0)))
@@ -235,6 +237,8 @@ class MinhasVisitasEndpointTest {
                 .andExpect(jsonPath("$.conteudo[1].motivo").value(nullValue()))
                 .andExpect(jsonPath("$.conteudo[2].id").value(realizada.toString()))
                 .andExpect(jsonPath("$.conteudo[2].dataHoraRealizada").isNotEmpty())
+                .andExpect(jsonPath("$.conteudo[2].duracaoMinutos").value(60))
+                .andExpect(jsonPath("$.conteudo[2].dataHoraTermino").isNotEmpty())
                 .andExpect(jsonPath("$.pagina").value(0))
                 .andExpect(jsonPath("$.tamanho").value(20))
                 .andExpect(jsonPath("$.totalElementos").value(3))

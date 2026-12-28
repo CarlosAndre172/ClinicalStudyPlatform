@@ -83,6 +83,11 @@ class AgendamentoEndpointTest {
                     .andExpect(jsonPath("$", hasSize(3)))
                     .andExpect(jsonPath("$[0].nome").value("Triagem"))
                     .andExpect(jsonPath("$[0].agendamento.situacao").value("REALIZADA"))
+                    .andExpect(jsonPath("$[0].duracaoMinutos").value(60))
+                    .andExpect(jsonPath("$[0].dataHoraTermino").isNotEmpty())
+                    .andExpect(jsonPath("$[0].agendamento.duracaoMinutos").value(60))
+                    .andExpect(jsonPath("$[2].duracaoMinutos").value(60))
+                    .andExpect(jsonPath("$[2].dataHoraTermino").value(nullValue()))
                     .andExpect(jsonPath("$[2].agendamento").value(nullValue()));
         }
 
@@ -111,9 +116,11 @@ class AgendamentoEndpointTest {
                 .andExpect(jsonPath("$.situacao").value("AGENDADA"))
                 .andExpect(jsonPath("$.participacaoId").value(PARTICIPACAO_P3))
                 .andExpect(jsonPath("$.dataHora").value(matchesPattern(ISO_COM_FUSO)))
+                .andExpect(jsonPath("$.duracaoMinutos").value(90))
+                .andExpect(jsonPath("$.dataHoraTermino").value(hoje + "T11:30:00-03:00"))
                 .andReturn().getResponse().getContentAsString();
         String id = com.jayway.jsonpath.JsonPath.read(resposta, "$.id");
-        // RF23: verifica a duração realmente persistida, antes de expô-la nos DTOs da agenda (T181).
+        // RF23: verifica que a duração retornada também foi persistida.
         assertThat(jdbc.queryForObject("SELECT duracao_minutos FROM visitas_agendadas WHERE id = CAST(? AS UUID)",
                 Integer.class, id)).isEqualTo(90);
 
@@ -123,7 +130,9 @@ class AgendamentoEndpointTest {
                         .content("{\"dataHora\":\"" + hoje + "T11:00\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.dataHora").value(matchesPattern(ISO_COM_FUSO)));
+                .andExpect(jsonPath("$.dataHora").value(matchesPattern(ISO_COM_FUSO)))
+                .andExpect(jsonPath("$.duracaoMinutos").value(90))
+                .andExpect(jsonPath("$.dataHoraTermino").value(hoje + "T12:30:00-03:00"));
 
         mvc.perform(put("/api/visitas-agendadas/{id}", RETORNO_30_P1)
                         .header("Authorization", coordenador)

@@ -209,6 +209,25 @@ class HistoricoParticipanteServiceTest {
     }
 
     @Test
+    @DisplayName("RF23: histórico mantém duração registrada e usa a prevista quando não há agendamento")
+    void duracaoETerminoDoHistorico() {
+        VisitaPlanejada triagem = prevista("Triagem", 1, 0);
+        triagem.setDuracaoMinutos(45);
+        VisitaPlanejada retorno = prevista("Retorno", 2, 30);
+        retorno.setDuracaoMinutos(30);
+        VisitaAgendada visita = agendada(retorno, SituacaoVisita.REALIZADA);
+        visita.setDuracaoMinutos(90);
+        visita.setDataHoraAgendada(LocalDateTime.of(2026, 11, 20, 23, 30));
+        cadastrar(List.of(triagem, retorno), List.of(visita), List.of());
+
+        List<VisitaDoHistorico> itens = service.historico(participacao.getId()).visitas();
+        assertThat(itens.get(0).duracaoMinutos()).isEqualTo(45);
+        assertThat(itens.get(0).dataHoraTermino()).isNull();
+        assertThat(itens.get(1).duracaoMinutos()).isEqualTo(90);
+        assertThat(itens.get(1).dataHoraTermino().toString()).isEqualTo("2026-11-21T01:00-03:00");
+    }
+
+    @Test
     @DisplayName("T133: traz presencaConfirmadaEm e as solicitações vinculadas em ordem cronológica (ignorando retirada sem visita)")
     void trazConfirmacaoESolicitacoesDaVisita() {
         VisitaPlanejada retorno = prevista("Retorno 30 dias", 2, 30);
