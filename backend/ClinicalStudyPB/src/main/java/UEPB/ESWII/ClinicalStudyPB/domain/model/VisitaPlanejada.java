@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import UEPB.ESWII.ClinicalStudyPB.domain.regra.DuracaoDeVisita;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -58,6 +59,10 @@ public class VisitaPlanejada {
     @Column(nullable = false)
     private int tolerancia;
 
+    /** Duração prevista para a visita, em minutos (RF23). */
+    @Column(name = "duracao_minutos", nullable = false)
+    private int duracaoMinutos = DuracaoDeVisita.PADRAO;
+
     /** Posição cronológica da visita no estudo, derivada do dia previsto (1 = primeira). */
     @Column(nullable = false)
     private int ordem;
@@ -66,6 +71,12 @@ public class VisitaPlanejada {
     @OneToMany(mappedBy = "visita", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("nome ASC")
     private List<Acao> acoes = new ArrayList<>();
+
+    /** Define a duração prevista, respeitando os limites do RF23. */
+    public void setDuracaoMinutos(int duracaoMinutos) {
+        DuracaoDeVisita.valida(duracaoMinutos);
+        this.duracaoMinutos = duracaoMinutos;
+    }
 
     /** Data real em que a visita deve ocorrer para quem foi incluído em {@code dataInclusao}. */
     public LocalDate dataPrevista(LocalDate dataInclusao) {
