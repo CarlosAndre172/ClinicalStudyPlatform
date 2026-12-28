@@ -116,6 +116,8 @@ jobs:
           
           script: |
             mkdir -p mobile/ClinicalStudyPB/maestro-artifacts/debug
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am force-stop com.android.launcher3 || true
             adb install -r mobile/ClinicalStudyPB/android/app/build/outputs/apk/release/app-release.apk
             adb shell 'screenrecord --time-limit 180 /sdcard/e2e-mobile.mp4 >/dev/null 2>&1 &'
             adb logcat -c || true
@@ -129,5 +131,6 @@ jobs:
           path: |
             mobile/ClinicalStudyPB/maestro-artifacts/
             backend.log
+          include-hidden-files: true
           retention-days: 14
           if-no-files-found: ignore
