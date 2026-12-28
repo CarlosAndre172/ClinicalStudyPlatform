@@ -13,12 +13,6 @@ env:
     clearState: true
 
 # Login
-# No emulador do CI (sem GPU) o launcher do Android pode travar e cobrir o app com "... isn't responding".
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
-    commands:
-      - tapOn: "Wait"
 - extendedWaitUntil:
     visible: "Aplicativo do participante"
     timeout: 60000
