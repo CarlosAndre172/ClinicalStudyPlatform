@@ -130,7 +130,7 @@ class AutorizacaoNosEndpointsTest {
         }
         // ESCREVER_PLANEJAMENTO
         String criterio = "{\"tipo\":\"EXCLUSAO\",\"titulo\":\"Criterio T173\",\"descricao\":\"Descricao ficticia\"}";
-        String visita = "{\"nome\":\"Visita T173\",\"diaPrevisto\":400,\"tolerancia\":2}";
+        String visita = "{\"nome\":\"Visita T173\",\"diaPrevisto\":400,\"tolerancia\":2,\"duracaoMinutos\":60}";
         String acao = "{\"nome\":\"Acao T173\",\"categoria\":\"OUTROS\"}";
         c.add(new Caso("PUT", "/api/estudos/" + E1901, estudo, Operacao.ESCREVER_PLANEJAMENTO, E1901));
         c.add(new Caso("DELETE", "/api/estudos/" + E1901, null, Operacao.ESCREVER_PLANEJAMENTO, E1901));

@@ -129,7 +129,7 @@ class RecrutamentoIntegrationTest {
         String inclusao = criarCriterio(estudo, "INCLUSAO", "Idade adulta", "");
         String exclusao = criarCriterio(estudo, "EXCLUSAO", "Gestante", "");
         enviar("POST", "/api/estudos/" + estudo + "/visitas", pesquisador,
-                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0}").andExpect(status().isCreated());
+                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}").andExpect(status().isCreated());
         mudarEstado(estudo, limite, "RECRUTAMENTO");
         return new String[] {estudo, inclusao, exclusao};
     }
@@ -185,20 +185,20 @@ class RecrutamentoIntegrationTest {
         String estudo = criarEstudo(5);
         String url = "/api/estudos/" + estudo + "/visitas";
 
-        enviar("POST", url, pesquisador, "{\"nome\":\"Retorno Mensal\",\"diaPrevisto\":30,\"tolerancia\":5}")
+        enviar("POST", url, pesquisador, "{\"nome\":\"Retorno Mensal\",\"diaPrevisto\":30,\"tolerancia\":5,\"duracaoMinutos\":60}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.ordem").value(1));
-        String inicial = id(enviar("POST", url, pesquisador, "{\"nome\":\"Inicial\",\"diaPrevisto\":0,\"tolerancia\":0}")
+        String inicial = id(enviar("POST", url, pesquisador, "{\"nome\":\"Inicial\",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.ordem").value(1)));
 
         enviar("GET", url, coordenador, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nome").value("Inicial")).andExpect(jsonPath("$[0].ordem").value(1))
                 .andExpect(jsonPath("$[1].nome").value("Retorno Mensal")).andExpect(jsonPath("$[1].ordem").value(2));
 
-        enviar("POST", url, pesquisador, "{\"nome\":\"Repetida\",\"diaPrevisto\":30,\"tolerancia\":1}")
+        enviar("POST", url, pesquisador, "{\"nome\":\"Repetida\",\"diaPrevisto\":30,\"tolerancia\":1,\"duracaoMinutos\":60}")
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("VISITA_DIA_DUPLICADO"));
-        enviar("POST", url, pesquisador, "{\"nome\":\"Negativa\",\"diaPrevisto\":-1,\"tolerancia\":1}")
+        enviar("POST", url, pesquisador, "{\"nome\":\"Negativa\",\"diaPrevisto\":-1,\"tolerancia\":1,\"duracaoMinutos\":60}")
                 .andExpect(status().isBadRequest());
-        enviar("POST", url, pesquisador, "{\"nome\":\"Janela\",\"diaPrevisto\":10,\"tolerancia\":31}")
+        enviar("POST", url, pesquisador, "{\"nome\":\"Janela\",\"diaPrevisto\":10,\"tolerancia\":31,\"duracaoMinutos\":60}")
                 .andExpect(status().isBadRequest());
 
         enviar("POST", "/api/visitas/" + inicial + "/acoes", pesquisador,
@@ -224,7 +224,7 @@ class RecrutamentoIntegrationTest {
         enviar("DELETE", "/api/estudos/" + estudo[0] + "/criterios/" + estudo[1], pesquisador, null)
                 .andExpect(status().isConflict());
         enviar("POST", "/api/estudos/" + estudo[0] + "/visitas", pesquisador,
-                "{\"nome\":\"Nova\",\"diaPrevisto\":7,\"tolerancia\":1}").andExpect(status().isConflict());
+                "{\"nome\":\"Nova\",\"diaPrevisto\":7,\"tolerancia\":1,\"duracaoMinutos\":60}").andExpect(status().isConflict());
     }
 
     // ---------- RF08 a RF11: fluxo de recrutamento ----------
@@ -414,7 +414,7 @@ class RecrutamentoIntegrationTest {
         String[] estudo = estudoEmRecrutamento(2);
         String candidato = candidatoPronto(estudo, "U. V.");
         String criterio = "{\"tipo\":\"INCLUSAO\",\"titulo\":\"X\",\"descricao\":\"Descrição X\"}";
-        String visita = "{\"nome\":\"X\",\"diaPrevisto\":99,\"tolerancia\":1}";
+        String visita = "{\"nome\":\"X\",\"diaPrevisto\":99,\"tolerancia\":1,\"duracaoMinutos\":60}";
         String cand = "{\"nomeFicticio\":\"Z. Z.\",\"dataNascimento\":\"" + NASCIMENTO + "\"}";
 
         // coordenador lê, mas não escreve critérios e visitas

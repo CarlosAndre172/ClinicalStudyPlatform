@@ -71,7 +71,7 @@ class EstudoTransicaoRf07Test {
                 "{\"tipo\":\"INCLUSAO\",\"titulo\":\"Idade adulta\",\"descricao\":\"Maior de 18 anos\"}")
                 .andExpect(status().isCreated());
         enviar("/api/estudos/" + estudo + "/visitas", pesquisador,
-                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0}").andExpect(status().isCreated());
+                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}").andExpect(status().isCreated());
         for (StatusEstudo proximo : StatusEstudo.values()) {
             if (proximo.ordinal() > 0 && proximo.ordinal() <= estado.ordinal()) {
                 avancar(estudo, pesquisador, proximo).andExpect(status().isOk());

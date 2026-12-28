@@ -46,41 +46,41 @@ class VisitaRequestValidacaoTest {
     @CsvSource({ "1,false", "100,false", "101,true" })
     @DisplayName("O nome da visita aceita até 100 caracteres")
     void limitesDoNome(int tamanho, boolean invalido) {
-        assertThat(campos(new VisitaRequest("n".repeat(tamanho), 0, 0)).contains("nome")).isEqualTo(invalido);
+        assertThat(campos(new VisitaRequest("n".repeat(tamanho), 0, 0, 60)).contains("nome")).isEqualTo(invalido);
     }
 
     @Test
     @DisplayName("Nome ausente ou em branco é inválido")
     void nomeAusente() {
-        assertThat(campos(new VisitaRequest(null, 0, 0))).contains("nome");
-        assertThat(campos(new VisitaRequest("   ", 0, 0))).contains("nome");
+        assertThat(campos(new VisitaRequest(null, 0, 0, 60))).contains("nome");
+        assertThat(campos(new VisitaRequest("   ", 0, 0, 60))).contains("nome");
     }
 
     @ParameterizedTest(name = "dia previsto {0}: inválido = {1}")
     @CsvSource({ "-1,true", "0,false", "1,false", "365,false" })
     @DisplayName("O dia previsto precisa ser maior ou igual a zero")
     void limitesDoDia(int dia, boolean invalido) {
-        assertThat(campos(new VisitaRequest("Triagem", dia, 0)).contains("diaPrevisto")).isEqualTo(invalido);
+        assertThat(campos(new VisitaRequest("Triagem", dia, 0, 60)).contains("diaPrevisto")).isEqualTo(invalido);
     }
 
     @Test
     @DisplayName("Dia previsto e tolerância ausentes são inválidos")
     void diaEToleranciaAusentes() {
-        assertThat(campos(new VisitaRequest("Triagem", null, 0))).contains("diaPrevisto");
-        assertThat(campos(new VisitaRequest("Triagem", 0, null))).contains("tolerancia");
+        assertThat(campos(new VisitaRequest("Triagem", null, 0, 60))).contains("diaPrevisto");
+        assertThat(campos(new VisitaRequest("Triagem", 0, null, 60))).contains("tolerancia");
     }
 
     @ParameterizedTest(name = "tolerância {0}: inválida = {1}")
     @CsvSource({ "-1,true", "0,false", "30,false", "31,true" })
     @DisplayName("A janela de tolerância vai de 0 a 30 dias")
     void limitesDaTolerancia(int tolerancia, boolean invalida) {
-        assertThat(campos(new VisitaRequest("Triagem", 0, tolerancia)).contains("tolerancia")).isEqualTo(invalida);
+        assertThat(campos(new VisitaRequest("Triagem", 0, tolerancia, 60)).contains("tolerancia")).isEqualTo(invalida);
     }
 
     @Test
     @DisplayName("Uma visita correta não tem violações")
     void visitaValida() {
-        assertThat(validador.validate(new VisitaRequest("Triagem", 0, 3))).isEmpty();
+        assertThat(validador.validate(new VisitaRequest("Triagem", 0, 3, 60))).isEmpty();
     }
 
     @ParameterizedTest(name = "descrição da ação com {0} caracteres: inválida = {1}")

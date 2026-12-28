@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -103,4 +104,52 @@ class ContratoOpenApiTest {
                 "POST /api/candidatos/{candidatoId}/consentimento", "POST /api/estudos/{estudoId}/participantes",
                 "GET /api/estudos/{estudoId}/participantes/vagas");
     }
+
+    @Test
+    @DisplayName("T179/RF23: duração obrigatória e erro 400 no YAML e no Swagger de visitas previstas")
+    void contratoDaDuracaoDaVisita() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        Object documento = new Yaml().load(Files.readString(CONTRATO));
+        JsonNode yaml = mapper.valueToTree(documento);
+        JsonNode swagger = mapper.readTree(mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+
+        for (JsonNode contrato : List.of(yaml, swagger)) {
+            for (String nome : List.of("VisitaRequest", "VisitaResponse")) {
+                JsonNode esquema = contrato.path("components").path("schemas").path(nome);
+                JsonNode duracao = esquema.path("properties").path("duracaoMinutos");
+
+                assertThat(duracao.path("type").asText()).as(nome).isEqualTo("integer");
+                assertThat(duracao.path("minimum").asInt()).as(nome).isEqualTo(1);
+                assertThat(duracao.path("maximum").asInt()).as(nome).isEqualTo(1440);
+                assertThat(esquema.path("required").toString()).as(nome).contains("\"duracaoMinutos\"");
+            }
+        }
+
+        JsonNode erroYaml = yaml.path("components").path("responses").path("Erro400Visita");
+        assertThat(erroYaml.path("description").asText()).contains("DURACAO_INVALIDA");
+        JsonNode exemplo = erroYaml.path("content").path("application/json").path("examples")
+                .path("duracaoInvalida").path("value");
+        assertThat(exemplo.path("status").asInt()).isEqualTo(400);
+        assertThat(exemplo.path("codigo").asText()).isEqualTo("DURACAO_INVALIDA");
+        assertThat(exemplo.path("codigoRegra").asText()).isEqualTo("DURACAO_INVALIDA");
+        assertThat(exemplo.path("erro").asText()).isEqualTo("A duração deve ser de 1 a 1440 minutos.");
+        assertThat(exemplo.path("mensagem").asText()).isEqualTo(exemplo.path("erro").asText());
+        assertThat(exemplo.path("errosCampo").isArray()).isTrue();
+        assertThat(exemplo.path("errosCampo").size()).isZero();
+
+        String caminho = "/api/estudos/{estudoId}/visitas";
+        for (Map.Entry<String, String> operacao : Map.of("post", caminho, "put", caminho + "/{id}").entrySet()) {
+            JsonNode respostaYaml = yaml.path("paths").path(operacao.getValue()).path(operacao.getKey())
+                    .path("responses").path("400");
+            assertThat(respostaYaml.path("$ref").asText()).isEqualTo("#/components/responses/Erro400Visita");
+
+            JsonNode respostaSwagger = swagger.path("paths").path(operacao.getValue()).path(operacao.getKey())
+                    .path("responses").path("400");
+            assertThat(respostaSwagger.path("description").asText()).contains("DURACAO_INVALIDA");
+            assertThat(respostaSwagger.path("content").path("application/json").path("schema").path("$ref").asText())
+                    .isEqualTo("#/components/schemas/Erro");
+        }
+    }
+
 }

@@ -258,7 +258,7 @@ class VisitaConsentimentoIntegrationTest {
         Estudo estudo = estudo(StatusEstudo.PLANEJAMENTO);
         criterioService.criar(estudo.getId(), new CriterioRequest(TipoCriterio.INCLUSAO, null,
                 "Condição fictícia para avançar", null, null));
-        UUID visita = visitaService.criar(estudo.getId(), new VisitaRequest("Inicial", 0, 0)).id();
+        UUID visita = visitaService.criar(estudo.getId(), new VisitaRequest("Inicial", 0, 0, 60)).id();
         var executor = Executors.newSingleThreadExecutor();
         AtomicReference<Future<String>> resultado = new AtomicReference<>();
         CountDownLatch iniciado = new CountDownLatch(1);
@@ -430,7 +430,7 @@ class VisitaConsentimentoIntegrationTest {
     }
 
     private static String dadosVisita(int dia) {
-        return "{\"nome\":\"Visita " + dia + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":0}";
+        return "{\"nome\":\"Visita " + dia + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":0,\"duracaoMinutos\":60}";
     }
 
     private static String dadosAcao(String nome, String categoria) {

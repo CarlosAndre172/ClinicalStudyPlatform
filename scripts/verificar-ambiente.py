@@ -151,9 +151,9 @@ esperado("avançar sem visita é bloqueado (409)",
          requisitar("POST", f"{base}/transicoes", {"destino": "RECRUTAMENTO"}, token=pesquisador),
          409, "ESTUDO_SEM_VISITA_PREVISTA")
 esperado("pesquisador cadastra visita (201)", requisitar("POST", f"{base}/visitas", {
-    "nome": "Triagem", "diaPrevisto": 0, "tolerancia": 0}, token=pesquisador), 201)
+    "nome": "Triagem", "diaPrevisto": 0, "tolerancia": 0, "duracaoMinutos": 60}, token=pesquisador), 201)
 esperado("visita no mesmo dia é recusada (409)", requisitar("POST", f"{base}/visitas", {
-    "nome": "Outra triagem", "diaPrevisto": 0, "tolerancia": 0}, token=pesquisador), 409, "VISITA_DIA_DUPLICADO")
+    "nome": "Outra triagem", "diaPrevisto": 0, "tolerancia": 0, "duracaoMinutos": 60}, token=pesquisador), 409, "VISITA_DIA_DUPLICADO")
 status, visitas, _ = requisitar("GET", f"{base}/visitas", token=coordenador)
 verificar("coordenador consulta a visita", status == 200 and isinstance(visitas, list) and len(visitas) == 1,
           f"HTTP {status} {str(visitas)[:200]}")

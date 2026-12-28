@@ -21,7 +21,7 @@ public final class DuracaoDeVisita {
     public static void valida(Integer duracaoMinutos) {
         if (duracaoMinutos == null || duracaoMinutos < MINIMA || duracaoMinutos > MAXIMA) {
             throw new ValidacaoRegraException("DURACAO_INVALIDA",
-                    "A duração da visita deve ser de " + MINIMA + " a " + MAXIMA + " minutos.");
+                    "A duração deve ser de " + MINIMA + " a " + MAXIMA + " minutos.");
         }
     }
 }
