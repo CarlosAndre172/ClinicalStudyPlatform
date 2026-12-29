@@ -11,13 +11,16 @@
 | Regressão Web (Vitest, após etapa 2) | 45 arquivos, 564 testes aprovados |
 | Web (ESLint e build TypeScript/Vite) | Aprovados |
 | Regressão Mobile (Jest, após etapa 3) | 31 suítes, 420 testes aprovados |
-| Mobile (ESLint e TypeScript typecheck) | Aprovados |
+| Regressão Mobile após ajuste de revisão (Jest, Linux) | 31 suítes, 422 testes aprovados |
+| Mobile (ESLint e TypeScript typecheck, inclusive após o ajuste) | Aprovados |
 | `git diff --check` após a etapa 3 | Sem erros |
 | Conferência visual Web e Mobile | 5 capturas geradas e conferidas (3 Web e 2 Expo Web), com dados fictícios |
 
-**984 testes aprovados** nas regressões Web e Mobile, sem somar novamente os testes executados em etapas anteriores. Nenhuma suíte do backend foi executada novamente nesta task, pois o contrato e a regra de negócio da T181 não foram alterados.
+**986 testes aprovados** nas regressões Web (564) e Mobile (422), sem somar novamente os testes executados em etapas anteriores. Nenhuma suíte do backend foi executada novamente localmente neste ajuste, pois o contrato e a regra de negócio da T181 não foram alterados.
 
 Na primeira etapa, um teste preexistente do painel (T146) excedeu o tempo limite na máquina Windows. A execução isolada de `PainelEstudo.test.tsx` aprovou seus 11 testes, e a regressão Web após a etapa 2 foi aprovada integralmente.
+
+Durante a revisão, dois testes de regressão reproduziram a inconsistência entre o horário da API (UTC−04:00) e o fuso do dispositivo (America/Sao_Paulo, UTC−03:00 nas datas das fixtures). Os novos casos falharam antes do ajuste e passaram depois; as duas suítes focadas aprovaram 39 testes. A navegação do detalhe para o reagendamento mantém o intervalo inclusive na virada do dia, e o cartão da solicitação mantém o horário inicial da visita sem alterar a data de criação do pedido.
 
 ## 2. Rastreabilidade
 
@@ -27,13 +30,13 @@ Na primeira etapa, um teste preexistente do painel (T146) excedeu o tempo limite
 | RQ-T182-02 | Prévia atualizada ao digitar data/hora; no reagendamento, usa a duração gravada da visita. A prévia também calcula o término no dia seguinte | `formatarHorario.test.ts`, `AgendamentoParticipantePage.test.tsx`, `AbaAgenda.test.tsx` |
 | RQ-T182-03 | 409 `CONFLITO_DE_HORARIO` mantém o formulário aberto e os valores; permite corrigir e reenviar. Exibe detalhes autorizados, ou mensagem genérica quando ausentes/incompletos | `erros.test.ts`, `mensagensAcompanhamento.test.ts`, `AgendamentoParticipantePage.test.tsx`, `AbaAgenda.test.tsx`, `DialogoAtender.test.tsx` |
 | RQ-T182-04 | Mantém mensagens por código, tratamento de janela e data, foco no campo com erro e leitura sem ações de escrita para pesquisador | `mensagensAcompanhamento.test.ts`, `AgendamentoParticipantePage.test.tsx`, `AbaAgenda.test.tsx`, `VisitaAgendadaPage.test.tsx`, `DialogoAtender.test.tsx` |
-| RQ-T182-05 | App apresenta início e término no cartão e detalhe, duração no detalhe, intervalo que vira o dia e dados atualizados ao retornar ao foco | `utils/__tests__/formatarHorario.test.ts`, `app/__tests__/visitas.test.tsx`, `components/__tests__/visitas-componentes.test.tsx`, `telas/__tests__/detalhe-visita-acoes.test.tsx` (Mobile) |
+| RQ-T182-05 | App apresenta início e término no cartão e detalhe, duração no detalhe, intervalo que vira o dia, horário consistente no reagendamento e no cartão da solicitação, e dados atualizados ao retornar ao foco | `utils/__tests__/formatarHorario.test.ts`, `app/__tests__/visitas.test.tsx`, `components/__tests__/visitas-componentes.test.tsx`, `telas/__tests__/detalhe-visita-acoes.test.tsx`, `telas/__tests__/reagendar.test.tsx`, `components/__tests__/solicitacoes-componentes.test.tsx` (Mobile) |
 | RQ-T182-06 | Alerta de conflito anunciado com `role="alert"`, associado a data e hora por `aria-describedby`, com foco na hora e indicação de campo inválido | `AgendamentoParticipantePage.test.tsx`, `AbaAgenda.test.tsx`, `DialogoAtender.test.tsx` |
 
 ### Decisões de implementação
 
 - O término efetivo é lido de `dataHoraTermino`; apenas a prévia do formulário calcula o término local a partir da duração. Não se repete a regra de sobreposição no cliente.
-- A formatação do intervalo preserva o fuso do horário recebido da API, inclusive ao cruzar a meia-noite.
+- A formatação do intervalo preserva o fuso do horário recebido da API, inclusive ao cruzar a meia-noite. No Mobile, o reagendamento reutiliza o início e o término efetivos; o cartão da solicitação mostra apenas o início, pois seu DTO não fornece o término. As demais datas do pedido (como a criação) mantêm a formatação anterior.
 - O tratamento do 409 também foi aplicado ao diálogo de atendimento da solicitação de reagendamento. Não foi adicionada uma prévia baseada em duração nesse diálogo, pois o DTO atual não fornece esse campo; o fluxo prévio dedicado a conflitos é objeto da T188.
 - A exibição de duração em horas nas telas de acompanhamento não altera o formato já adotado no cadastro da visita prevista (T179).
 - Sem detalhes autorizados, a interface não tenta buscar ou deduzir o estudo ou a visita em conflito.
@@ -133,6 +136,6 @@ Na Web, o script registrou avisos de rota não simulada para `GET /api/paineis/e
 
 ## 5. Limitações e passagem de bastão
 
-- Implementação, testes de componente, capturas e conferência visual concluídos com mocks; revisão de PR, CI e integração real ainda pendentes.
+- Implementação, testes de componente, capturas e conferência visual concluídos com mocks. O ajuste identificado na revisão foi validado por testes automatizados; a CI e a nova conferência da PR precisam validar o commit com esse ajuste. As cinco capturas anteriores permanecem válidas; não foram produzidas novas capturas para o ajuste. A integração real e a execução nativa permanecem pendentes.
 - Backend, OpenAPI, banco e dependências não foram modificados nesta task. Consulte as [evidências da T181](testes-t181.md) para a validação dos contratos.
 - T183 amplia cobertura de fronteiras, isolamento e concorrência; T184 entrega o E2E com backend real, dados de demonstração do RF23 e passagem de bastão do PBI. Não se declara concluído o PBI-34 apenas com a T182.

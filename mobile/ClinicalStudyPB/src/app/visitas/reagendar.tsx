@@ -7,7 +7,7 @@ import { FormularioReagendamento, type DadosDoPedido } from '@/components/Formul
 import { Botao, Tela, estilos } from '@/components/ui';
 import { useEnvio } from '@/hooks/useEnvio';
 import { publicarAviso } from '@/utils/avisos';
-import { formatarDataHora } from '@/utils/datas';
+import { formatarIntervalo } from '@/utils/formatarHorario';
 import { MSG_PEDIDO_ENVIADO, erroDeCampo, mensagemDaSolicitacao } from '@/utils/solicitacoes';
 import { TEXTO_VISITA_NAO_ENCONTRADA, lerVisita } from './[visitaId]';
 
@@ -56,7 +56,7 @@ export default function ReagendarScreen() {
   return (
     <Tela titulo="Pedir reagendamento">
       <Text style={estilos.textoSuave}>
-        {visita.visitaNome} · {formatarDataHora(visita.dataHora)}
+        {visita.visitaNome} · {formatarIntervalo(visita.dataHora, visita.dataHoraTermino)}
       </Text>
       {erros.geral ? (
         <Text style={estilos.erro} accessibilityRole="alert" testID="erro-pedido">
