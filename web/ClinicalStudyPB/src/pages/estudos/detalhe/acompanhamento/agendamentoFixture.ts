@@ -15,6 +15,8 @@ export const estudoEmPlanejamento: Estudo = { ...estudoBase, status: 'PLANEJAMEN
 export const PARTICIPACAO_ID = 'd6300000-0000-4000-8000-000000001921'
 
 export function agendamentoDe(sobrescrever: Partial<VisitaAgendadaResponse> = {}): VisitaAgendadaResponse {
+  const dataHora = sobrescrever.dataHora ?? '2026-11-25T09:30:00-03:00'
+  const duracaoMinutos = sobrescrever.duracaoMinutos ?? 60
   return {
     id: 'va-1',
     participacaoId: PARTICIPACAO_ID,
@@ -23,7 +25,9 @@ export function agendamentoDe(sobrescrever: Partial<VisitaAgendadaResponse> = {}
     visitaNome: 'Retorno 30 dias',
     participanteCodigo: 'CAND-001',
     participanteNome: 'Pessoa Teta (Ficticia)',
-    dataHora: '2026-11-25T09:30:00-03:00',
+    dataHora,
+    duracaoMinutos,
+    dataHoraTermino: new Date(Date.parse(dataHora) + duracaoMinutos * 60_000).toISOString(),
     situacao: 'AGENDADA',
     dataHoraRealizada: null,
     motivo: null,
@@ -50,6 +54,8 @@ export const triagemRealizada: VisitaDoParticipanteResponse = {
   dataSugerida: '2026-10-26',
   janelaInicio: '2026-10-23',
   janelaFim: '2026-10-29',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-10-26T10:00:00-03:00',
   agendamento: agendamentoDe({
     id: 'va-0',
     visitaPlanejadaId: 'vp-1',
@@ -71,6 +77,8 @@ export const retornoAgendado: VisitaDoParticipanteResponse = {
   dataSugerida: '2026-11-25',
   janelaInicio: '2026-11-20',
   janelaFim: '2026-11-30',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-25T10:30:00-03:00',
   agendamento: agendamentoDe(),
 }
 
@@ -83,6 +91,8 @@ export const retornoSemAgendamento: VisitaDoParticipanteResponse = {
   dataSugerida: '2026-12-25',
   janelaInicio: '2026-12-18',
   janelaFim: '2027-01-01',
+  duracaoMinutos: 60,
+  dataHoraTermino: null,
   agendamento: null,
 }
 
@@ -105,6 +115,8 @@ export const participanteRetiradoDaAgenda: ParticipanteAgendaResponse = {
 }
 
 export function itemDaAgenda(sobrescrever: Partial<AgendaItemResponse> = {}): AgendaItemResponse {
+  const dataHora = sobrescrever.dataHora ?? '2026-11-25T09:30:00-03:00'
+  const duracaoMinutos = sobrescrever.duracaoMinutos ?? 60
   return {
     visitaAgendadaId: 'va-1',
     participacaoId: PARTICIPACAO_ID,
@@ -112,7 +124,9 @@ export function itemDaAgenda(sobrescrever: Partial<AgendaItemResponse> = {}): Ag
     participanteNome: 'Pessoa Teta (Ficticia)',
     visitaPlanejadaId: 'vp-2',
     visitaNome: 'Retorno 30 dias',
-    dataHora: '2026-11-25T09:30:00-03:00',
+    dataHora,
+    duracaoMinutos,
+    dataHoraTermino: new Date(Date.parse(dataHora) + duracaoMinutos * 60_000).toISOString(),
     situacao: 'AGENDADA',
     presencaConfirmadaEm: null,
     ...sobrescrever,

@@ -1041,6 +1041,11 @@ components:
                 type: string
               erro:
                 type: string
+        detalhes:
+          type: object
+          additionalProperties: true
+          description: >-
+            Objeto opcional com informações complementares da regra; omitido quando vazio. Para CONFLITO_DE_HORARIO, contém visitaAgendadaId, visitaNome, estudoTitulo, dataHora e dataHoraTermino somente quando o autor pode ler o estudo da visita conflitante.
       required:
       - erro
       example:

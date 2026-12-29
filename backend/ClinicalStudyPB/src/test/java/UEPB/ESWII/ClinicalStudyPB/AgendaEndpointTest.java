@@ -105,7 +105,9 @@ class AgendaEndpointTest {
                 .andExpect(jsonPath("$.conteudo[3].visitaNome").value("Retorno"))
                 .andExpect(jsonPath("$.conteudo[3].situacao").value("AGENDADA"))
                 .andExpect(jsonPath("$.conteudo[3].participanteCodigo").isNotEmpty())
-                .andExpect(jsonPath("$.conteudo[3].dataHora").isNotEmpty());
+                .andExpect(jsonPath("$.conteudo[3].dataHora").isNotEmpty())
+                .andExpect(jsonPath("$.conteudo[3].duracaoMinutos").value(60))
+                .andExpect(jsonPath("$.conteudo[3].dataHoraTermino").value(hoje.plusDays(7) + "T10:00:00-03:00"));
     }
 
     @Test

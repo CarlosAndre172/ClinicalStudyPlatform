@@ -5,14 +5,22 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.ContaParticipanteResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.enums.PerfilUsuario;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Usuario;
+import jakarta.persistence.LockModeType;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
+
+    /** RF23 (T180): serializa gravações de horário da mesma conta, inclusive entre estudos. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.id = :id")
+    Optional<Usuario> buscarComBloqueio(@Param("id") UUID id);
+
     boolean existsByEmail(String email);
     Optional<Usuario> findByEmail(String email);
     long countByPerfilAndAtivoTrue(PerfilUsuario perfil);

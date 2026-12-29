@@ -1,6 +1,7 @@
 import { responderMock, usarMocks } from '@/api/mocks';
 import { estudosMock, TOKEN_MOCK } from '@/api/mocks/dados';
 import type { ErroApi } from '@/api/erro';
+import type { MinhaVisita } from '@/api/visitas';
 
 async function falhaDe(promessa: Promise<unknown>): Promise<ErroApi> {
   try {
@@ -59,8 +60,8 @@ describe('modo de mocks (respostas no formato do contrato)', () => {
   });
 
   it('devolve próximas visitas e histórico paginado com resumo', async () => {
-    const proximas = await responderMock<unknown[]>('GET', '/api/me/visitas/proximas?estudoId=x', undefined, TOKEN_MOCK);
-    const historico = await responderMock<{ resumo: Record<string, number>; conteudo: unknown[]; totalPaginas: number }>(
+    const proximas = await responderMock<MinhaVisita[]>('GET', '/api/me/visitas/proximas?estudoId=x', undefined, TOKEN_MOCK);
+    const historico = await responderMock<{ resumo: Record<string, number>; conteudo: MinhaVisita[]; totalPaginas: number }>(
       'GET',
       '/api/me/visitas/historico',
       undefined,
@@ -70,6 +71,10 @@ describe('modo de mocks (respostas no formato do contrato)', () => {
     expect(proximas.length).toBeGreaterThan(0);
     expect(historico.resumo).toEqual({ realizadas: historico.conteudo.length, ausentes: 0, canceladas: 0 });
     expect(historico.totalPaginas).toBe(1);
+    for (const visita of [...proximas, ...historico.conteudo]) {
+      expect(visita.duracaoMinutos).toBe(60);
+      expect(Date.parse(visita.dataHoraTermino) - Date.parse(visita.dataHora)).toBe(60 * 60_000);
+    }
   });
 
   it('nunca expõe resultados nas visitas do participante (RF18)', async () => {

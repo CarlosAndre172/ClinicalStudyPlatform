@@ -10,6 +10,8 @@ export const visitaAgendadaBase: VisitaAgendadaResponse = {
   participanteCodigo: 'CAND-001',
   participanteNome: 'Pessoa Teta (Ficticia)',
   dataHora: '2026-11-16T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-16T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,

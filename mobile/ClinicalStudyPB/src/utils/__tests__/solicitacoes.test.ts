@@ -29,6 +29,8 @@ const visita: MinhaVisita = {
   estudoTitulo: 'Estudo de pressão arterial',
   visitaNome: 'Retorno 30 dias',
   dataHora: '2026-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-24T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,

@@ -28,6 +28,8 @@ const proxima: MinhaVisita = {
   estudoTitulo: 'Estudo de pressão arterial',
   visitaNome: 'Retorno 30 dias',
   dataHora: '2026-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-24T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,
@@ -43,6 +45,7 @@ const outra: MinhaVisita = {
   id: 'v-2',
   visitaNome: 'Retorno 60 dias',
   dataHora: '2026-12-22T14:00:00-03:00',
+  dataHoraTermino: '2026-12-22T15:00:00-03:00',
   atividades: [],
 };
 
@@ -233,15 +236,17 @@ const realizada: MinhaVisita = {
   id: 'h-1',
   visitaNome: 'Triagem',
   dataHora: '2026-10-30T09:00:00-03:00',
+  dataHoraTermino: '2026-10-30T10:00:00-03:00',
   situacao: 'REALIZADA',
   dataHoraRealizada: '2026-10-30T09:10:00-03:00',
 };
-const ausente: MinhaVisita = { ...proxima, id: 'h-2', visitaNome: 'Retorno 15 dias', dataHora: '2026-10-20T10:00:00-03:00', situacao: 'AUSENTE' };
+const ausente: MinhaVisita = { ...proxima, id: 'h-2', visitaNome: 'Retorno 15 dias', dataHora: '2026-10-20T10:00:00-03:00', dataHoraTermino: '2026-10-20T11:00:00-03:00', situacao: 'AUSENTE' };
 const cancelada: MinhaVisita = {
   ...proxima,
   id: 'h-3',
   visitaNome: 'Retorno 45 dias',
   dataHora: '2026-10-10T10:00:00-03:00',
+  dataHoraTermino: '2026-10-10T11:00:00-03:00',
   situacao: 'CANCELADA',
   motivo: 'retirada do estudo',
 };

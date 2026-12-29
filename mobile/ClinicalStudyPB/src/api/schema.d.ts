@@ -376,6 +376,10 @@ export interface components {
                 campo?: string;
                 erro?: string;
             }[];
+            /** @description Objeto opcional com informações complementares da regra; omitido quando vazio. Para CONFLITO_DE_HORARIO, contém visitaAgendadaId, visitaNome, estudoTitulo, dataHora e dataHoraTermino somente quando o autor pode ler o estudo da visita conflitante. */
+            detalhes?: {
+                [key: string]: unknown;
+            };
         };
         /** @description Usuário responsável pelo estudo (nunca traz a senha). */
         Responsavel: {

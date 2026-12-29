@@ -78,6 +78,8 @@ export type MinhaVisitaMock = {
   estudoTitulo: string;
   visitaNome: string;
   dataHora: string;
+  duracaoMinutos: number;
+  dataHoraTermino: string;
   situacao: 'AGENDADA' | 'REALIZADA' | 'AUSENTE' | 'CANCELADA';
   dataHoraRealizada: string | null;
   motivo: string | null;
@@ -131,10 +133,13 @@ export const estudosMock: MeuEstudoDetalheMock[] = [
 const ESTUDO_PRINCIPAL = estudosMock[0];
 
 function visita(parcial: Partial<MinhaVisitaMock> & Pick<MinhaVisitaMock, 'id' | 'visitaNome' | 'dataHora'>): MinhaVisitaMock {
+  const duracaoMinutos = parcial.duracaoMinutos ?? 60;
   return {
     participacaoId: ESTUDO_PRINCIPAL.participacaoId,
     estudoId: ESTUDO_PRINCIPAL.estudoId,
     estudoTitulo: ESTUDO_PRINCIPAL.titulo,
+    duracaoMinutos,
+    dataHoraTermino: new Date(Date.parse(parcial.dataHora) + duracaoMinutos * 60_000).toISOString(),
     situacao: 'AGENDADA',
     dataHoraRealizada: null,
     motivo: null,

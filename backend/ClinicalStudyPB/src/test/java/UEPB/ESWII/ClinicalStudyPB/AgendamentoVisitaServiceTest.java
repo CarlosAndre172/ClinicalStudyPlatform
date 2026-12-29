@@ -30,7 +30,9 @@ import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaAgendada;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaPlanejada;
 import UEPB.ESWII.ClinicalStudyPB.domain.regra.JanelaDeAgendamento;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
 import UEPB.ESWII.ClinicalStudyPB.service.AgendamentoVisitaService;
+import UEPB.ESWII.ClinicalStudyPB.service.ConflitoDeHorarioService;
 import UEPB.ESWII.ClinicalStudyPB.service.ConflitoRegraException;
 import UEPB.ESWII.ClinicalStudyPB.service.RecursoNaoEncontradoException;
 import UEPB.ESWII.ClinicalStudyPB.service.ValidacaoRegraException;
@@ -53,7 +55,7 @@ class AgendamentoVisitaServiceTest {
         repository = mock(VisitaAgendadaRepository.class);
         when(repository.saveAndFlush(any(VisitaAgendada.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
         when(repository.save(any(VisitaAgendada.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
-        service = new AgendamentoVisitaService(repository, RELOGIO);
+        service = new AgendamentoVisitaService(repository, RELOGIO, new ConflitoDeHorarioService(repository, mock(AutorizacaoPorEstudo.class), RELOGIO));
 
         Estudo estudo = estudo(StatusEstudo.RECRUTAMENTO);
         Candidato candidato = new Candidato();

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -130,13 +131,16 @@ class AgendamentoConcorrenciaTest {
                 return tarefa.call();
             }));
         }
-        largada.countDown();
-        List<Object[]> respostas = new ArrayList<>();
-        for (Future<Object[]> futuro : futuros) {
-            respostas.add(futuro.get(60, TimeUnit.SECONDS));
+        try {
+            largada.countDown();
+            List<Object[]> respostas = new ArrayList<>();
+            for (Future<Object[]> futuro : futuros) {
+                respostas.add(futuro.get(60, TimeUnit.SECONDS));
+            }
+            return respostas;
+        } finally {
+            pool.shutdownNow();
         }
-        pool.shutdown();
-        return respostas;
     }
 
     private static long contar(List<Object[]> respostas, int status) {
@@ -162,6 +166,43 @@ class AgendamentoConcorrenciaTest {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM visitas_agendadas WHERE participacao_id = CAST(? AS UUID)",
                 Integer.class, participacaoId.toString())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("RF23: horários sobrepostos da mesma conta em estudos diferentes não são gravados simultaneamente")
+    void mesmaContaEmEstudosDiferentes() throws Exception {
+        UUID estudoA = criarEstudo();
+        UUID estudoB = criarEstudo();
+        UUID visitaA = criarVisitaPrevista(estudoA);
+        UUID visitaB = criarVisitaPrevista(estudoB);
+        UUID participacaoA = criarParticipacao(estudoA, "CAND-A2");
+        UUID participacaoB = criarParticipacao(estudoB, "CAND-B2");
+        UUID conta = jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", UUID.class,
+                "participante@clinicalstudy.test");
+        for (UUID participacao : List.of(participacaoA, participacaoB)) {
+            jdbc.update("UPDATE candidatos SET usuario_id = CAST(? AS UUID) "
+                    + "WHERE id = (SELECT candidato_id FROM participacoes WHERE id = CAST(? AS UUID))",
+                    conta.toString(), participacao.toString());
+        }
+
+        List<Object[]> respostas = dispararJuntas(List.of(
+                agendarEm(participacaoA, visitaA, "09:00"), agendarEm(participacaoB, visitaB, "09:30")));
+
+        assertThat(contar(respostas, 201)).isEqualTo(1);
+        assertThat(contar(respostas, 409)).isEqualTo(1);
+        String sucesso = (String) respostas.stream().filter(r -> (Integer) r[0] == 201).findFirst().orElseThrow()[1];
+        String recusa = (String) respostas.stream().filter(r -> (Integer) r[0] == 409).findFirst().orElseThrow()[1];
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(recusa, "$.codigoRegra")).isEqualTo("CONFLITO_DE_HORARIO");
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(recusa, "$.detalhes.visitaAgendadaId"))
+                .isEqualTo(com.jayway.jsonpath.JsonPath.<String>read(sucesso, "$.id"));
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(recusa, "$.detalhes.visitaNome")).isEqualTo("Triagem");
+        OffsetDateTime inicio = OffsetDateTime.parse(com.jayway.jsonpath.JsonPath.<String>read(recusa, "$.detalhes.dataHora"));
+        OffsetDateTime termino = OffsetDateTime.parse(com.jayway.jsonpath.JsonPath.<String>read(recusa, "$.detalhes.dataHoraTermino"));
+        assertThat(inicio).isEqualTo(OffsetDateTime.parse(com.jayway.jsonpath.JsonPath.<String>read(sucesso, "$.dataHora")));
+        assertThat(termino).isEqualTo(inicio.plusMinutes(60));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM visitas_agendadas "
+                + "WHERE participacao_id IN (CAST(? AS UUID), CAST(? AS UUID))",
+                Integer.class, participacaoA.toString(), participacaoB.toString())).isEqualTo(1);
     }
 
     @Test

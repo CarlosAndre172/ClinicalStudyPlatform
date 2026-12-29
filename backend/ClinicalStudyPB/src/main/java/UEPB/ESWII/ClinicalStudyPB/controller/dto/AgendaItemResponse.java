@@ -18,6 +18,11 @@ public record AgendaItemResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID visitaPlanejadaId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String visitaNome,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OffsetDateTime dataHora,
+        @Schema(description = "Duração registrada no agendamento, em minutos (RF23)", example = "60",
+                minimum = "1", maximum = "1440", requiredMode = Schema.RequiredMode.REQUIRED) int duracaoMinutos,
+        @Schema(description = "Término agendado: início mais duração, no fuso do centro (RF23)",
+                example = "2026-11-24T10:30:00-03:00",
+                requiredMode = Schema.RequiredMode.REQUIRED) OffsetDateTime dataHoraTermino,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SituacaoVisita situacao,
         @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED,
                 description = "Quando o participante confirmou presença (RF19); nulo se ainda não confirmou ou após reagendamento")
@@ -30,6 +35,8 @@ public record AgendaItemResponse(
                 participacao.getCandidato().getCodigo(), participacao.getCandidato().getNomeFicticio(),
                 visita.getId(), visita.getNome(),
                 comFuso(agendada.getDataHoraAgendada(), clock),
+                agendada.getDuracaoMinutos(),
+                comFuso(agendada.dataHoraTermino(), clock),
                 agendada.getSituacao(),
                 comFuso(agendada.getPresencaConfirmadaEm(), clock));
     }

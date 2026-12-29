@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.sql.Connection;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 import javax.sql.DataSource;
 
@@ -43,6 +45,7 @@ class AgendamentoEndpointTest {
     private static final String PARTICIPACAO_P1 = "d6300000-0000-4000-8000-000000001921";
     private static final String PARTICIPACAO_P3 = "d6300000-0000-4000-8000-000000001923";
     private static final String TRIAGEM = "d6300000-0000-4000-8000-000000001931";
+    private static final String RETORNO_PREVISTO = "d6300000-0000-4000-8000-000000001932";
     private static final String RETORNO_30_P1 = "d6300000-0000-4000-8000-000000001982";
     private static final String INEXISTENTE = "d6300000-0000-4000-8000-000000009999";
     private static final String ISO_COM_FUSO =
@@ -80,6 +83,11 @@ class AgendamentoEndpointTest {
                     .andExpect(jsonPath("$", hasSize(3)))
                     .andExpect(jsonPath("$[0].nome").value("Triagem"))
                     .andExpect(jsonPath("$[0].agendamento.situacao").value("REALIZADA"))
+                    .andExpect(jsonPath("$[0].duracaoMinutos").value(60))
+                    .andExpect(jsonPath("$[0].dataHoraTermino").isNotEmpty())
+                    .andExpect(jsonPath("$[0].agendamento.duracaoMinutos").value(60))
+                    .andExpect(jsonPath("$[2].duracaoMinutos").value(60))
+                    .andExpect(jsonPath("$[2].dataHoraTermino").value(nullValue()))
                     .andExpect(jsonPath("$[2].agendamento").value(nullValue()));
         }
 
@@ -108,9 +116,11 @@ class AgendamentoEndpointTest {
                 .andExpect(jsonPath("$.situacao").value("AGENDADA"))
                 .andExpect(jsonPath("$.participacaoId").value(PARTICIPACAO_P3))
                 .andExpect(jsonPath("$.dataHora").value(matchesPattern(ISO_COM_FUSO)))
+                .andExpect(jsonPath("$.duracaoMinutos").value(90))
+                .andExpect(jsonPath("$.dataHoraTermino").value(hoje + "T11:30:00-03:00"))
                 .andReturn().getResponse().getContentAsString();
         String id = com.jayway.jsonpath.JsonPath.read(resposta, "$.id");
-        // RF23: verifica a duração realmente persistida, antes de expô-la nos DTOs da agenda (T181).
+        // RF23: verifica que a duração retornada também foi persistida.
         assertThat(jdbc.queryForObject("SELECT duracao_minutos FROM visitas_agendadas WHERE id = CAST(? AS UUID)",
                 Integer.class, id)).isEqualTo(90);
 
@@ -120,13 +130,58 @@ class AgendamentoEndpointTest {
                         .content("{\"dataHora\":\"" + hoje + "T11:00\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.dataHora").value(matchesPattern(ISO_COM_FUSO)));
+                .andExpect(jsonPath("$.dataHora").value(matchesPattern(ISO_COM_FUSO)))
+                .andExpect(jsonPath("$.duracaoMinutos").value(90))
+                .andExpect(jsonPath("$.dataHoraTermino").value(hoje + "T12:30:00-03:00"));
 
         mvc.perform(put("/api/visitas-agendadas/{id}", RETORNO_30_P1)
                         .header("Authorization", coordenador)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dataHora\":\"" + LocalDate.now(clock).plusDays(11) + "T10:00\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("RF23: aceita visitas adjacentes e devolve 409 com detalhes no reagendamento sobreposto")
+    void reagendamentoComConflitoDeHorario() throws Exception {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        LocalDate hoje = LocalDate.now(clock);
+        jdbc.update("UPDATE participacoes SET data_inclusao = ? WHERE id = CAST(? AS UUID)",
+                java.sql.Date.valueOf(hoje), PARTICIPACAO_P3);
+        jdbc.update("UPDATE visitas_planejadas SET duracao_minutos = 90 WHERE id = CAST(? AS UUID)", TRIAGEM);
+        jdbc.update("UPDATE visitas_planejadas SET dia_previsto = 1, tolerancia = 1, duracao_minutos = 60 "
+                + "WHERE id = CAST(? AS UUID)", RETORNO_PREVISTO);
+
+        String primeira = agendarP3(TRIAGEM, hoje.atTime(9, 0));
+        String segunda = agendarP3(RETORNO_PREVISTO, hoje.atTime(10, 30));
+        String primeiraId = com.jayway.jsonpath.JsonPath.read(primeira, "$.id");
+        String segundaId = com.jayway.jsonpath.JsonPath.read(segunda, "$.id");
+
+        String resposta = mvc.perform(put("/api/visitas-agendadas/{id}", segundaId)
+                        .header("Authorization", coordenador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dataHora\":\"" + hoje.atTime(10, 29) + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigoRegra").value("CONFLITO_DE_HORARIO"))
+                .andExpect(jsonPath("$.codigo").value("CONFLITO_DE_HORARIO"))
+                .andExpect(jsonPath("$.detalhes.visitaAgendadaId").value(primeiraId))
+                .andExpect(jsonPath("$.detalhes.visitaNome").value("Triagem"))
+                .andExpect(jsonPath("$.detalhes.estudoTitulo").value("Demo - Acompanhamento de participantes"))
+                .andReturn().getResponse().getContentAsString();
+        String inicio = com.jayway.jsonpath.JsonPath.read(resposta, "$.detalhes.dataHora");
+        String termino = com.jayway.jsonpath.JsonPath.read(resposta, "$.detalhes.dataHoraTermino");
+        assertThat(OffsetDateTime.parse(inicio)).isEqualTo(hoje.atTime(9, 0).atZone(clock.getZone()).toOffsetDateTime());
+        assertThat(OffsetDateTime.parse(termino)).isEqualTo(hoje.atTime(10, 30).atZone(clock.getZone()).toOffsetDateTime());
+        assertThat(jdbc.queryForObject("SELECT data_hora_agendada FROM visitas_agendadas WHERE id = CAST(? AS UUID)",
+                java.sql.Timestamp.class, segundaId).toLocalDateTime()).isEqualTo(hoje.atTime(10, 30));
+    }
+
+    private String agendarP3(String prevista, LocalDateTime horario) throws Exception {
+        return mvc.perform(post("/api/participacoes/{id}/visitas-agendadas", PARTICIPACAO_P3)
+                        .header("Authorization", coordenador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visitaPlanejadaId\":\"" + prevista + "\",\"dataHora\":\"" + horario + "\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
     }
 
     @Test

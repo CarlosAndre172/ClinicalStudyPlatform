@@ -29,9 +29,10 @@ import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
  *   <li>valida o {@code tipo} (que é imutável): atendimento recusa retirada ({@code TIPO_DE_SOLICITACAO_INCOMPATIVEL}),
  *       recusa bloqueia retirada ({@code RETIRADA_NAO_PODE_SER_RECUSADA}) e efetivação exige retirada
  *       ({@code TIPO_DE_SOLICITACAO_INCOMPATIVEL});</li>
- *   <li>bloqueia na ordem fixa <b>participação → visita agendada → solicitação</b> ({@code PESSIMISTIC_WRITE});</li>
+ *   <li>bloqueia na ordem fixa <b>conta (no atendimento, se vinculada) → participação → visita agendada → solicitação</b>
+ *       ({@code PESSIMISTIC_WRITE});</li>
  *   <li>só então confere {@code PENDENTE} ({@code SOLICITACAO_JA_RESPONDIDA}) e executa a operação:
- *       no atendimento, delega o reagendamento ao serviço da T75 ({@link AgendamentoService#reagendar}, que também
+ *       no atendimento, delega o reagendamento ao serviço da T75 ({@link AgendamentoService#reagendarVisitaBloqueada}, que também
  *       limpa a confirmação de presença) e marca {@code ATENDIDA} na mesma transação; na recusa, valida a resposta
  *       ({@code RESPOSTA_OBRIGATORIA}) e marca {@code RECUSADA} sem alterar a visita; na efetivação de retirada,
  *       delega ao {@link RetiradaService#registrar} e marca {@code ATENDIDA} na mesma transação.</li>
@@ -50,11 +51,12 @@ public class AtendimentoSolicitacaoService {
     private final RetiradaService retiradaService;
     private final UsuarioAutenticado usuarios;
     private final Clock clock;
+    private final BloqueioDeAgendamentoService bloqueio;
 
     public AtendimentoSolicitacaoService(SolicitacaoParticipanteRepository solicitacoes,
             ParticipacaoRepository participacoes, VisitaAgendadaRepository visitas,
             AgendamentoService agendamentoService, RetiradaService retiradaService,
-            UsuarioAutenticado usuarios, Clock clock) {
+            UsuarioAutenticado usuarios, Clock clock, BloqueioDeAgendamentoService bloqueio) {
         this.solicitacoes = solicitacoes;
         this.participacoes = participacoes;
         this.visitas = visitas;
@@ -62,6 +64,7 @@ public class AtendimentoSolicitacaoService {
         this.retiradaService = retiradaService;
         this.usuarios = usuarios;
         this.clock = clock;
+        this.bloqueio = bloqueio;
     }
 
     /**
@@ -78,10 +81,10 @@ public class AtendimentoSolicitacaoService {
         IdentificadoresDaSolicitacao ids = obterIdentificadores(solicitacaoId);
         RegraSolicitacao.validarTipoParaAtendimentoReagendamento(ids.getTipo());
 
-        SolicitacaoParticipante solicitacao = bloquearEmOrdem(solicitacaoId, ids);
+        SolicitacaoParticipante solicitacao = bloquearEmOrdem(solicitacaoId, ids, true);
         RegraSolicitacao.validarPendente(solicitacao);
 
-        agendamentoService.reagendar(ids.getVisitaAgendadaId(), dataHora, usuarioId);
+        agendamentoService.reagendarVisitaBloqueada(solicitacao.getVisitaAgendada(), dataHora, usuarioId);
 
         Usuario autor = usuarios.buscar(usuarioId);
         LocalDateTime agora = LocalDateTime.now(clock);
@@ -105,7 +108,7 @@ public class AtendimentoSolicitacaoService {
         IdentificadoresDaSolicitacao ids = obterIdentificadores(solicitacaoId);
         RegraSolicitacao.validarTipoParaRecusa(ids.getTipo());
 
-        SolicitacaoParticipante solicitacao = bloquearEmOrdem(solicitacaoId, ids);
+        SolicitacaoParticipante solicitacao = bloquearEmOrdem(solicitacaoId, ids, false);
         RegraSolicitacao.validarPendente(solicitacao);
 
         String respostaAparada = RegraSolicitacao.validarRespostaRecusa(resposta);
@@ -136,7 +139,7 @@ public class AtendimentoSolicitacaoService {
         IdentificadoresDaSolicitacao ids = obterIdentificadores(solicitacaoId);
         RegraSolicitacao.validarTipoParaEfetivacaoRetirada(ids.getTipo());
 
-        SolicitacaoParticipante solicitacao = bloquearEmOrdem(solicitacaoId, ids);
+        SolicitacaoParticipante solicitacao = bloquearEmOrdem(solicitacaoId, ids, false);
         RegraSolicitacao.validarPendente(solicitacao);
 
         return retiradaService.registrar(ids.getParticipacaoId(),
@@ -149,10 +152,15 @@ public class AtendimentoSolicitacaoService {
                 .orElseThrow(() -> solicitacaoNaoEncontrada(solicitacaoId));
     }
 
-    /** Bloqueia participação → visita (se houver) → solicitação, na ordem das convenções da Sprint 4. */
-    private SolicitacaoParticipante bloquearEmOrdem(UUID solicitacaoId, IdentificadoresDaSolicitacao ids) {
-        participacoes.buscarComBloqueio(ids.getParticipacaoId())
-                .orElseThrow(() -> solicitacaoNaoEncontrada(solicitacaoId));
+    /** Bloqueia na ordem da Sprint 5; só o atendimento, que altera horário, bloqueia também a conta. */
+    private SolicitacaoParticipante bloquearEmOrdem(UUID solicitacaoId, IdentificadoresDaSolicitacao ids,
+            boolean alteraHorario) {
+        if (alteraHorario) {
+            bloqueio.bloquearParticipacao(ids.getParticipacaoId());
+        } else {
+            participacoes.buscarComBloqueio(ids.getParticipacaoId())
+                    .orElseThrow(() -> solicitacaoNaoEncontrada(solicitacaoId));
+        }
         if (ids.getVisitaAgendadaId() != null) {
             visitas.buscarComBloqueio(ids.getVisitaAgendadaId())
                     .orElseThrow(() -> solicitacaoNaoEncontrada(solicitacaoId));
