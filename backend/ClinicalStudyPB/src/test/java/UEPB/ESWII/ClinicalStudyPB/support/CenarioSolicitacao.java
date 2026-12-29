@@ -21,8 +21,8 @@ import UEPB.ESWII.ClinicalStudyPB.support.CenarioRecrutamento;
  *
  * <p>Para testes <b>sem</b> {@code @Transactional} (necessário para provar bloqueio e desfazimento de verdade): tudo o
  * que o cenário cria é guardado e removido por {@link #limpar()}, na ordem das chaves estrangeiras. Não depende dos
- * dados de demonstração. Cada conta tem um único candidato (a relação é um para um), então {@link #novaParticipacao}
- * cria uma conta nova quando não recebe uma.</p>
+ * dados de demonstração. RF31: uma conta pode ter um candidato em cada estudo. A participação pode ter conta nova,
+ * conta já criada ou nenhuma conta vinculada (T183).</p>
  */
 public final class CenarioSolicitacao {
 
@@ -34,7 +34,7 @@ public final class CenarioSolicitacao {
     public record Conta(UUID id, String email) {
     }
 
-    /** Participação (e o candidato) de uma conta em um estudo. */
+    /** Participação e candidato em um estudo, com conta opcional. */
     public record Participacao(UUID id, UUID candidatoId, UUID estudoId, Conta conta) {
     }
 
@@ -101,6 +101,12 @@ public final class CenarioSolicitacao {
         return novaParticipacao(estudoId, novaConta(), "ATIVO");
     }
 
+    /** RF23: participação ativa que ainda não tem uma conta vinculada. */
+    public Participacao novaParticipacaoSemConta(UUID estudoId) {
+        return novaParticipacao(estudoId, null, "ATIVO");
+    }
+
+    /** Participação com uma conta do cenário ou nula se o candidato ainda não tem conta. */
     public Participacao novaParticipacao(UUID estudoId, Conta conta, String situacao) {
         UUID candidatoId = UUID.randomUUID();
         UUID participacaoId = UUID.randomUUID();
@@ -108,7 +114,8 @@ public final class CenarioSolicitacao {
         jdbc.update("INSERT INTO candidatos (id, estudo_id, codigo, nome_ficticio, data_nascimento, usuario_id, "
                 + "situacao) VALUES (CAST(? AS UUID), CAST(? AS UUID), ?, ?, DATE '1990-01-01', CAST(? AS UUID), "
                 + "'INCLUIDO')", candidatoId.toString(), estudoId.toString(), "T124-" + n,
-                "Pessoa T124 " + n + " " + candidatoId + " (Ficticia)", conta.id().toString());
+                "Pessoa T124 " + n + " " + candidatoId + " (Ficticia)",
+                conta == null ? null : conta.id().toString());
         jdbc.update("INSERT INTO participacoes (id, candidato_id, estudo_id, data_inclusao, incluido_por_id, "
                 + "situacao) VALUES (CAST(? AS UUID), CAST(? AS UUID), CAST(? AS UUID), ?, CAST(? AS UUID), ?)",
                 participacaoId.toString(), candidatoId.toString(), estudoId.toString(),
@@ -116,6 +123,15 @@ public final class CenarioSolicitacao {
         candidatos.add(candidatoId);
         participacoes.add(participacaoId);
         return new Participacao(participacaoId, candidatoId, estudoId, conta);
+    }
+
+    /** RF23: visita prevista com duração e janela explícitas, para agendamentos reais nos testes. */
+    public UUID novaVisitaPrevista(UUID estudoId, String nome, int dia, int tolerancia, int ordem, int duracao) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO visitas_planejadas (id, estudo_id, nome, dia_previsto, tolerancia, ordem, duracao_minutos) "
+                + "VALUES (CAST(? AS UUID), CAST(? AS UUID), ?, ?, ?, ?, ?)",
+                id.toString(), estudoId.toString(), nome, dia, tolerancia, ordem, duracao);
+        return id;
     }
 
     /** Visita agendada (e a visita prevista dela) daqui a {@code diasAFrente} dias, às 09:00. */

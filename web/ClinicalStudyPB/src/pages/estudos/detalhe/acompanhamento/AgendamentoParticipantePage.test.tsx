@@ -125,7 +125,7 @@ describe('AgendamentoParticipantePage (T77)', () => {
     expect(await screen.findByText('Retorno 30 dias reagendada para 27/11/2026 10:15.')).toBeInTheDocument()
   })
 
-  it('RQ-T182-02/03/06: prévia e conflito no agendamento; mantém valores, foca a hora e permite corrigir', async () => {
+  it('RQ-T183-10 (T182): conflito detalhado no agendamento mantém valores, foca a hora e permite corrigir', async () => {
     agendar
       .mockRejectedValueOnce(erroHttp(409, 'Conflito', 'CONFLITO_DE_HORARIO', {
         visitaAgendadaId: 'va-2',
@@ -168,6 +168,42 @@ describe('AgendamentoParticipantePage (T77)', () => {
       visitaPlanejadaId: retornoSemAgendamento.visitaPlanejadaId, dataHora: '2026-12-26T22:00',
     })
     expect(screen.queryByRole('form', { name: 'Agendar Retorno 60 dias' })).not.toBeInTheDocument()
+  })
+
+  it('RQ-T183-10: reagendamento com conflito restrito mantém os campos e não revela outro estudo', async () => {
+    reagendar
+      .mockRejectedValueOnce(erroHttp(409, 'O horário pretendido conflita com outra visita do participante.', 'CONFLITO_DE_HORARIO'))
+      .mockResolvedValueOnce(agendamentoDe({ dataHora: '2026-11-28T11:00:00-03:00' }))
+    renderizar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Reagendar Retorno 30 dias' }))
+
+    const formulario = screen.getByRole('form', { name: 'Reagendar Retorno 30 dias' })
+    const data = within(formulario).getByLabelText('Data')
+    const hora = within(formulario).getByLabelText('Hora')
+    fireEvent.change(data, { target: { value: '2026-11-27' } })
+    fireEvent.change(hora, { target: { value: '11:00' } })
+    await userEvent.click(within(formulario).getByRole('button', { name: 'Salvar' }))
+
+    const alerta = await within(formulario).findByRole('alert')
+    expect(alerta.textContent).toBe('O horário pretendido conflita com outra visita do participante. Escolha outro horário.')
+    expect(data).toHaveValue('2026-11-27')
+    expect(hora).toHaveValue('11:00')
+    expect(hora).toHaveFocus()
+    expect(data).toHaveAttribute('aria-describedby', alerta.id)
+    expect(hora).toHaveAttribute('aria-describedby', alerta.id)
+    expect(within(formulario).getByRole('button', { name: 'Salvar' })).toBeEnabled()
+    expect(reagendar).toHaveBeenCalledTimes(1)
+    expect(reagendar).toHaveBeenCalledWith('va-1', { dataHora: '2026-11-27T11:00' })
+    expect(visitasDoParticipanteApi).toHaveBeenCalledTimes(1)
+    expect(participantesDaAgenda).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(data, { target: { value: '2026-11-28' } })
+    expect(within(formulario).queryByRole('alert')).not.toBeInTheDocument()
+    expect(hora).toHaveValue('11:00')
+    await userEvent.click(within(formulario).getByRole('button', { name: 'Salvar' }))
+    expect(reagendar).toHaveBeenLastCalledWith('va-1', { dataHora: '2026-11-28T11:00' })
+    expect(await screen.findByText('Retorno 30 dias reagendada para 28/11/2026 11:00.')).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Reagendar Retorno 30 dias' })).not.toBeInTheDocument()
   })
 
   it('RQ-T182-02: o reagendamento usa a duração gravada da visita, não a prevista', async () => {

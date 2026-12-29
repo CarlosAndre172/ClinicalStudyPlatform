@@ -99,6 +99,22 @@ class ConflitoDeHorarioServiceTest {
     }
 
     @Test
+    @DisplayName("RQ-T183-05: ignorar a própria visita não permite conflito com outra")
+    void reagendamentoIgnoraSomenteAPropria() {
+        VisitaAgendada propria = visita(INICIO, 60, SituacaoVisita.AGENDADA);
+        VisitaAgendada outra = visita(INICIO.plusMinutes(30), 60, SituacaoVisita.AGENDADA);
+        when(autorizacao.papelDe(outra.getParticipacao().getEstudo().getId()))
+                .thenReturn(PapelNoEstudo.COORDENADOR);
+        resultadoDaConsulta(propria, outra);
+
+        assertThatThrownBy(() -> service.verificar(participacaoId, INICIO, DURACAO, propria.getId()))
+                .isInstanceOfSatisfying(ConflitoRegraException.class, erro -> {
+                    assertThat(erro.getCodigo()).isEqualTo("CONFLITO_DE_HORARIO");
+                    assertThat(erro.getDetalhes()).containsEntry("visitaAgendadaId", outra.getId());
+                });
+    }
+
+    @Test
     @DisplayName("Recusa duração inválida sem consultar o banco")
     void rejeitaDuracaoInvalida() {
         assertThatThrownBy(() -> service.verificar(participacaoId, INICIO, 0, null))

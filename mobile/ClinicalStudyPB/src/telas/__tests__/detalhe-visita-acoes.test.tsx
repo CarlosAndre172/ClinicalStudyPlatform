@@ -87,6 +87,32 @@ describe('Detalhe da visita: botões (T126, RQ-01)', () => {
   });
 });
 
+describe('Detalhe da visita: limites de duração do RF23', () => {
+  it.each([
+    {
+      duracaoMinutos: 1,
+      dataHora: '2026-12-31T23:59:00-04:00',
+      dataHoraTermino: '2027-01-01T00:00:00-04:00',
+      intervalo: '31/12/2026 23:59 – 01/01/2027 00:00',
+      duracao: '1 min',
+    },
+    {
+      duracaoMinutos: 1440,
+      dataHora: '2026-12-31T15:00:00-03:00',
+      dataHoraTermino: '2027-01-01T15:00:00-03:00',
+      intervalo: '31/12/2026 15:00 – 01/01/2027 15:00',
+      duracao: '24 h',
+    },
+  ])('RQ-T183-10: exibe o término da API para $duracaoMinutos minutos', async ({
+    duracaoMinutos, dataHora, dataHoraTermino, intervalo, duracao,
+  }) => {
+    await abrir({ ...visita, duracaoMinutos, dataHora, dataHoraTermino });
+
+    expect(screen.getByText(intervalo)).toBeTruthy();
+    expect(screen.getByLabelText(`Duração: ${duracao}`)).toBeTruthy();
+  });
+});
+
 describe('Detalhe da visita: confirmar presença (T126, RQ-02)', () => {
   it('desabilita durante o envio, ignora o toque duplo e depois mostra a confirmação', async () => {
     let concluir: (v: MinhaVisita) => void = () => undefined;
