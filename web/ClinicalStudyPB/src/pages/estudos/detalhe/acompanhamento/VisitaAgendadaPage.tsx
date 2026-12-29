@@ -5,6 +5,8 @@ import type { VisitaAgendadaResponse, VisitaDoParticipanteResponse } from '../..
 import { useUsuarioLogado } from '../../../../contexts/sessao'
 import { useCarregamento } from '../../../../hooks/useCarregamento'
 import { formatarDataHora, formatarJanela } from '../../../../utils/datas'
+import { formatarDuracaoHorario } from '../../../../utils/duracaoVisita'
+import { formatarIntervalo } from '../../../../utils/formatarHorario'
 import { useEstudoDetalhe } from '../contexto'
 import { AbaAvaliacoesVisita } from './AbaAvaliacoesVisita'
 import { AcoesDaVisita } from './AcoesDaVisita'
@@ -52,8 +54,12 @@ function DadosDaVisitaAgendada({ dados: { previsao, visita } }: { dados: DadosDa
           </dd>
         </div>
         <div>
-          <dt>Data e hora</dt>
-          <dd>{formatarDataHora(visita.dataHora)}</dd>
+          <dt>Horário agendado</dt>
+          <dd>{formatarIntervalo(visita.dataHora, visita.dataHoraTermino, true)}</dd>
+        </div>
+        <div>
+          <dt>Duração</dt>
+          <dd>{formatarDuracaoHorario(visita.duracaoMinutos)}</dd>
         </div>
         <div>
           <dt>Situação</dt>
@@ -157,6 +163,7 @@ export function VisitaAgendadaPage() {
                 participacaoId,
                 situacao: visita.situacao,
                 dataHora: visita.dataHora,
+                duracaoMinutos: visita.duracaoMinutos,
                 visitaNome: visita.visitaNome,
                 participanteNome: visita.participanteNome,
                 janelaInicio: visita.janelaInicio,

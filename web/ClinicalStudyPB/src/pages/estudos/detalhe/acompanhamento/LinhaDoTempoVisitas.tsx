@@ -7,6 +7,8 @@ import {
   type VisitaDoHistorico,
 } from '../../../../api/tipos'
 import { formatarData, formatarDataHora } from '../../../../utils/datas'
+import { formatarDuracaoHorario } from '../../../../utils/duracaoVisita'
+import { formatarIntervalo } from '../../../../utils/formatarHorario'
 import './acompanhamento.css'
 import { SeloSituacaoVisita } from './SeloSituacaoVisita'
 import { rotulosSituacaoVisita, situacoesDoHistorico } from './situacaoVisita'
@@ -90,7 +92,9 @@ export function LinhaDoTempoVisitas({ visitas, estudoId, participacaoId, partici
                       Dia {visita.diaPrevisto} · sugerida em {formatarData(visita.dataSugerida)}
                     </span>
                     {visita.dataHoraAgendada && (
-                      <span className="visita-historico__meta">Agendada: {formatarDataHora(visita.dataHoraAgendada)}</span>
+                      <span className="visita-historico__meta">
+                        Agendada: {formatarIntervalo(visita.dataHoraAgendada, visita.dataHoraTermino, true)}
+                      </span>
                     )}
                     {visita.dataHoraRealizada && (
                       <span className="visita-historico__meta">Realizada: {formatarDataHora(visita.dataHoraRealizada)}</span>
@@ -102,7 +106,9 @@ export function LinhaDoTempoVisitas({ visitas, estudoId, participacaoId, partici
                   <div id={idCorpo} className="visita-historico__corpo">
                     <dl className="resumo-estudo">
                       <dt>Data e hora agendadas</dt>
-                      <dd>{formatarDataHora(visita.dataHoraAgendada)}</dd>
+                      <dd>{formatarIntervalo(visita.dataHoraAgendada, visita.dataHoraTermino, true)}</dd>
+                      <dt>Duração</dt>
+                      <dd>{formatarDuracaoHorario(visita.duracaoMinutos)}</dd>
                       <dt>Data e hora realizadas</dt>
                       <dd>{formatarDataHora(visita.dataHoraRealizada)}</dd>
                       <dt>Presença confirmada</dt>

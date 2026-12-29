@@ -5,6 +5,8 @@ import type { VisitaDoParticipanteResponse } from '../../../../api/tipos'
 import { useUsuarioLogado } from '../../../../contexts/sessao'
 import { useCarregamento } from '../../../../hooks/useCarregamento'
 import { dataHoraParaData, dataHoraParaHora, formatarData, formatarDataHora, formatarJanela } from '../../../../utils/datas'
+import { formatarDuracaoHorario } from '../../../../utils/duracaoVisita'
+import { formatarIntervalo } from '../../../../utils/formatarHorario'
 import { useEstudoDetalhe } from '../contexto'
 import { FormularioDataHora } from './FormularioDataHora'
 import { interpretarErroDeAgendamento } from './mensagensAcompanhamento'
@@ -39,12 +41,14 @@ export function AgendamentoParticipantePage() {
   const [enviando, setEnviando] = useState(false)
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [erroData, setErroData] = useState<string | null>(null)
+  const [erroConflito, setErroConflito] = useState<string | null>(null)
   const [confirmacao, setConfirmacao] = useState<string | null>(null)
 
   function abrir(modo: Edicao['modo'], visita: VisitaDoParticipanteResponse) {
     setEdicao({ modo, visita })
     setErroGeral(null)
     setErroData(null)
+    setErroConflito(null)
     setConfirmacao(null)
   }
 
@@ -52,6 +56,7 @@ export function AgendamentoParticipantePage() {
     setEdicao(null)
     setErroGeral(null)
     setErroData(null)
+    setErroConflito(null)
   }
 
   async function salvar(dataHora: string) {
@@ -60,6 +65,7 @@ export function AgendamentoParticipantePage() {
     setEnviando(true)
     setErroGeral(null)
     setErroData(null)
+    setErroConflito(null)
     try {
       const salvo =
         modo === 'agendar'
@@ -72,9 +78,10 @@ export function AgendamentoParticipantePage() {
       visitas.recarregar()
       participantes.recarregar()
     } catch (falha) {
-      const { geral, data } = interpretarErroDeAgendamento(falha, { inicio: visita.janelaInicio, fim: visita.janelaFim })
+      const { geral, data, conflito } = interpretarErroDeAgendamento(falha, { inicio: visita.janelaInicio, fim: visita.janelaFim })
       setErroGeral(geral)
       setErroData(data)
+      setErroConflito(conflito ?? null)
     } finally {
       setEnviando(false)
     }
@@ -151,7 +158,7 @@ export function AgendamentoParticipantePage() {
                   <th>Janela válida</th>
                   <th>Data sugerida</th>
                   <th>Situação</th>
-                  <th>Data e hora</th>
+                  <th>Horário</th>
                   <th aria-label="Ações" />
                 </tr>
               </thead>
@@ -169,7 +176,10 @@ export function AgendamentoParticipantePage() {
                         <SeloSituacaoVisita situacao={agendamento ? agendamento.situacao : 'NAO_AGENDADA'} />
                       </td>
                       <td>
-                        {agendamento ? formatarDataHora(agendamento.dataHora) : '—'}
+                        {formatarIntervalo(agendamento?.dataHora, agendamento?.dataHoraTermino, true)}
+                        <small className="linha-extra">
+                          Duração: {formatarDuracaoHorario(agendamento?.duracaoMinutos ?? visita.duracaoMinutos)}
+                        </small>
                         {agendamento?.dataHoraRealizada && (
                           <small className="linha-extra">Realizada em {formatarDataHora(agendamento.dataHoraRealizada)}</small>
                         )}
@@ -240,11 +250,14 @@ export function AgendamentoParticipantePage() {
             horaInicial={
               edicao.modo === 'agendar' ? HORA_PADRAO : dataHoraParaHora(edicao.visita.agendamento!.dataHora)
             }
+            duracaoMinutos={edicao.visita.agendamento?.duracaoMinutos ?? edicao.visita.duracaoMinutos}
             janela={{ inicio: edicao.visita.janelaInicio, fim: edicao.visita.janelaFim }}
             rotuloSalvar="Salvar"
             enviando={enviando}
             erroGeral={erroGeral}
             erroData={erroData}
+            erroConflito={erroConflito}
+            onAlterarHorario={() => setErroConflito(null)}
             onSalvar={salvar}
             onCancelar={fechar}
           />

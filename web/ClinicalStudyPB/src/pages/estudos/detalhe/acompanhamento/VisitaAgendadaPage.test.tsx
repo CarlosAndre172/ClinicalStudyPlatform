@@ -64,7 +64,8 @@ describe('VisitaAgendadaPage (T77, T83, T91 e T104)', () => {
     expect(visitasApi).toHaveBeenCalledWith(PARTICIPACAO_ID)
     expect(within(dados).getByText('CAND-001 · Pessoa Teta (Ficticia)')).toBeInTheDocument()
     expect(within(dados).getByText('Retorno 30 dias (dia 30, tolerância de 5 dias)')).toBeInTheDocument()
-    expect(within(dados).getByText('25/11/2026 09:30')).toBeInTheDocument()
+    expect(within(dados).getByText('25/11/2026 09:30 – 10:30')).toBeInTheDocument()
+    expect(within(dados).getByText('1 h')).toBeInTheDocument()
     expect(within(dados).getByText('Agendada')).toBeInTheDocument()
     expect(within(dados).getByText('20/11/2026 a 30/11/2026')).toBeInTheDocument()
     expect(within(dados).getAllByText(/Coordenador Demo \(Ficticio\) em 11\/11\/2026 10:00/)).toHaveLength(2)
@@ -111,6 +112,7 @@ describe('VisitaAgendadaPage (T77, T83, T91 e T104)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reagendar Retorno 30 dias' }))
 
     const dialogo = screen.getByRole('dialog', { name: 'Reagendar Retorno 30 dias' })
+    expect(within(dialogo).getByText('Término previsto: 25/11/2026 10:30 · Duração: 1 h')).toBeInTheDocument()
     const data = within(dialogo).getByLabelText('Data')
     expect(data).toHaveValue('2026-11-25')
     expect(data).toHaveAttribute('min', '2026-11-20')
@@ -258,7 +260,7 @@ describe('VisitaAgendadaPage (T77, T83, T91 e T104)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reagendar Retorno 30 dias' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
 
-    expect(await screen.findByText('27/11/2026 09:30')).toBeInTheDocument()
+    expect(await screen.findByText('27/11/2026 09:30 – 10:30')).toBeInTheDocument()
     expect(screen.queryByText('Presença confirmada')).not.toBeInTheDocument()
   })
 })

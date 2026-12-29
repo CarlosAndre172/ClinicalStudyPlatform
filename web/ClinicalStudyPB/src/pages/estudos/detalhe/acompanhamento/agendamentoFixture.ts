@@ -7,7 +7,14 @@ import type {
 import { estudoBase } from '../../../../test/ambiente'
 import type { Estudo } from '../../../../types/estudo'
 
-// Dados fictícios dos testes das telas de agendamento (T77)
+// Dados fictícios dos testes das telas de agendamento (T77).
+// A API devolve início e término no mesmo fuso; simula esse formato sem depender do fuso da máquina.
+function terminoNoMesmoFuso(dataHora: string, duracaoMinutos: number): string {
+  const fuso = dataHora.endsWith('Z') ? 'Z' : dataHora.slice(-6)
+  const inicioLocal = dataHora.slice(0, -fuso.length)
+  const terminoLocal = new Date(Date.parse(`${inicioLocal}Z`) + duracaoMinutos * 60_000)
+  return terminoLocal.toISOString().replace('Z', fuso)
+}
 
 export const estudoEmRecrutamento: Estudo = { ...estudoBase, status: 'RECRUTAMENTO' }
 export const estudoEmPlanejamento: Estudo = { ...estudoBase, status: 'PLANEJAMENTO' }
@@ -27,7 +34,7 @@ export function agendamentoDe(sobrescrever: Partial<VisitaAgendadaResponse> = {}
     participanteNome: 'Pessoa Teta (Ficticia)',
     dataHora,
     duracaoMinutos,
-    dataHoraTermino: new Date(Date.parse(dataHora) + duracaoMinutos * 60_000).toISOString(),
+    dataHoraTermino: terminoNoMesmoFuso(dataHora, duracaoMinutos),
     situacao: 'AGENDADA',
     dataHoraRealizada: null,
     motivo: null,
@@ -126,7 +133,7 @@ export function itemDaAgenda(sobrescrever: Partial<AgendaItemResponse> = {}): Ag
     visitaNome: 'Retorno 30 dias',
     dataHora,
     duracaoMinutos,
-    dataHoraTermino: new Date(Date.parse(dataHora) + duracaoMinutos * 60_000).toISOString(),
+    dataHoraTermino: terminoNoMesmoFuso(dataHora, duracaoMinutos),
     situacao: 'AGENDADA',
     presencaConfirmadaEm: null,
     ...sobrescrever,

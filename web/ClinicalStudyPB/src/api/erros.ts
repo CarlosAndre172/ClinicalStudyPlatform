@@ -7,6 +7,8 @@ export type ErroContrato = {
   status?: number
   // Mensagens por campo do formulário: { descricao: 'A descrição deve ter ...' }
   campos: Record<string, string>
+  // Informações complementares da regra; a API só as envia quando autorizadas.
+  detalhes?: Record<string, unknown>
 }
 
 type CorpoErro = {
@@ -19,6 +21,7 @@ type CorpoErro = {
   // Aliases do formato novo; "erro" e "codigo" continuam presentes para os clientes existentes
   mensagem?: string
   codigoRegra?: string
+  detalhes?: unknown
 }
 
 const MENSAGENS_POR_STATUS: Record<number, string> = {
@@ -61,5 +64,14 @@ export function converterErro(erro: unknown): ErroContrato {
       campos[campo] ??= mensagem
     }
   }
-  return { mensagem, codigo: corpo.codigo ?? (status === 409 ? corpo.codigoRegra : undefined), status, campos }
+  const detalhes = corpo.detalhes
+  return {
+    mensagem,
+    codigo: corpo.codigo ?? (status === 409 ? corpo.codigoRegra : undefined),
+    status,
+    campos,
+    ...(detalhes && typeof detalhes === 'object' && !Array.isArray(detalhes)
+      ? { detalhes: detalhes as Record<string, unknown> }
+      : {}),
+  }
 }

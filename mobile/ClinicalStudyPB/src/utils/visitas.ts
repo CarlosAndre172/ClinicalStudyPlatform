@@ -1,6 +1,7 @@
 import type { TomSelo } from '@/components/Selo';
 import type { MinhaVisita } from '@/api/visitas';
 import { formatarDataHoraPorExtenso } from './datas';
+import { formatarIntervaloPorExtenso } from './formatarHorario';
 import { selosDaVisita } from './solicitacoes';
 
 // Rótulos e tons da situação da visita (T117 e T118). Valor desconhecido aparece como veio, sem quebrar a tela.
@@ -29,7 +30,7 @@ export function tomSituacaoVisita(situacao: string): TomSelo {
 export function descricaoDaVisita(visita: MinhaVisita): string {
   const partes = [
     `Visita ${visita.visitaNome}`,
-    formatarDataHoraPorExtenso(visita.dataHora),
+    formatarIntervaloPorExtenso(visita.dataHora, visita.dataHoraTermino),
     `estudo ${visita.estudoTitulo}`,
     rotuloSituacaoVisita(visita.situacao).toLowerCase(),
   ];

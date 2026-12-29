@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agendamentoApi } from '../../../../api/agendamento'
@@ -59,12 +59,26 @@ describe('AbaAgenda (T77)', () => {
       de: undefined, ate: undefined, situacao: undefined, confirmada: undefined, pagina: 0, tamanho: 20,
     })
     const linha1 = within(regiao).getByRole('row', { name: /CAND-001/ })
-    expect(within(linha1).getByText('25/11/2026 09:30')).toBeInTheDocument()
+    expect(within(linha1).getByText('25/11/2026 09:30 – 10:30')).toBeInTheDocument()
+    expect(within(linha1).getByText('Duração: 1 h')).toBeInTheDocument()
     expect(within(linha1).getByText('CAND-001 · Pessoa Teta (Ficticia)')).toBeInTheDocument()
     expect(within(linha1).getByText('Retorno 30 dias')).toBeInTheDocument()
     expect(within(linha1).getByText('Agendada')).toBeInTheDocument()
     expect(within(regiao).getByRole('row', { name: /CAND-002/ })).toBeInTheDocument()
     expect(screen.getByText('Página 1 de 1 · 2 visitas')).toBeInTheDocument()
+  })
+
+  it('RQ-T182-01: exibe as duas datas quando o término é no dia seguinte', async () => {
+    const noturna = itemDaAgenda({
+      dataHora: '2026-11-25T23:30:00-03:00',
+      duracaoMinutos: 45,
+    })
+    agenda.mockResolvedValue(pagina([noturna]))
+    renderizar()
+
+    const linha = await screen.findByRole('row', { name: /CAND-001/ })
+    expect(within(linha).getByText('25/11/2026 23:30 – 26/11/2026 00:15')).toBeInTheDocument()
+    expect(within(linha).getByText('Duração: 45 min')).toBeInTheDocument()
   })
 
   it('cada linha tem o link para a tela da visita', async () => {
@@ -84,6 +98,29 @@ describe('AbaAgenda (T77)', () => {
     expect(within(agendada).getByRole('button', { name: 'Reagendar Retorno 30 dias' })).toBeInTheDocument()
     const realizada = screen.getByRole('row', { name: /CAND-002/ })
     expect(within(realizada).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('RQ-T182-02/03: reagendamento pela agenda exibe a prévia e não perde os campos em conflito restrito', async () => {
+    const visita = itemDaAgenda({ duracaoMinutos: 30 })
+    agenda.mockResolvedValue(pagina([visita]))
+    vi.mocked(agendamentoApi.reagendar).mockRejectedValueOnce(erroHttp(409, 'Conflito', 'CONFLITO_DE_HORARIO'))
+    renderizar()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reagendar Retorno 30 dias' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Reagendar Retorno 30 dias' })
+    expect(within(dialogo).getByText('Término previsto: 25/11/2026 10:00 · Duração: 30 min')).toBeInTheDocument()
+    const data = within(dialogo).getByLabelText('Data')
+    const hora = within(dialogo).getByLabelText('Hora')
+    fireEvent.change(data, { target: { value: '2026-11-26' } })
+    fireEvent.change(hora, { target: { value: '10:00' } })
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Salvar' }))
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent(
+      'O horário pretendido conflita com outra visita do participante. Escolha outro horário.',
+    )
+    expect(data).toHaveValue('2026-11-26')
+    expect(hora).toHaveValue('10:00')
+    expect(hora).toHaveFocus()
+    expect(within(dialogo).getByRole('button', { name: 'Salvar' })).toBeEnabled()
   })
 
   it('o pesquisador vê a agenda em leitura, sem botões de escrita', async () => {

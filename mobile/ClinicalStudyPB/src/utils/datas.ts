@@ -63,6 +63,14 @@ export function formatarDataHoraPorExtenso(iso: string | null | undefined): stri
   return `${DIAS_POR_EXTENSO[data.getDay()]}, ${data.getDate()} de ${MESES[data.getMonth()]} às ${dois(data.getHours())}:${dois(data.getMinutes())}`;
 }
 
+/** Horário da aplicação por extenso, sem conversão para o fuso do aparelho (RF23). */
+export function formatarDataHoraDaApiPorExtenso(iso: string): string {
+  // UTC serve apenas para ler o calendário do horário local recebido, inclusive o dia da semana.
+  const data = converter(`${iso.slice(0, 16)}:00Z`);
+  if (!data) return 'data não informada';
+  return `${DIAS_POR_EXTENSO[data.getUTCDay()]}, ${data.getUTCDate()} de ${MESES[data.getUTCMonth()]} às ${dois(data.getUTCHours())}:${dois(data.getUTCMinutes())}`;
+}
+
 // ---- Data digitada pelo participante (T126, RQ-T126-03) ----
 
 /** Mantém só os dígitos (até 8) e insere as barras: "10112026" vira "10/11/2026". */

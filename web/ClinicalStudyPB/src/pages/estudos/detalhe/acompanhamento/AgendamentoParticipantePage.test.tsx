@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agendamentoApi } from '../../../../api/agendamento'
@@ -67,10 +67,13 @@ describe('AgendamentoParticipantePage (T77)', () => {
 
     const retorno30 = await linha('Retorno 30 dias')
     expect(within(retorno30).getByText('Agendada')).toBeInTheDocument()
-    expect(within(retorno30).getByText('25/11/2026 09:30')).toBeInTheDocument()
+    expect(within(retorno30).getByText('25/11/2026 09:30 – 10:30')).toBeInTheDocument()
+    expect(within(retorno30).getByText('Duração: 1 h')).toBeInTheDocument()
 
     const retorno60 = await linha('Retorno 60 dias')
     expect(within(retorno60).getByText('Não agendada')).toBeInTheDocument()
+    expect(within(retorno60).getByText('—')).toBeInTheDocument()
+    expect(within(retorno60).getByText('Duração: 1 h')).toBeInTheDocument()
     expect(within(retorno60).getByText('18/12/2026 a 01/01/2027')).toBeInTheDocument()
     expect(screen.getByText(/CAND-001 · Pessoa Teta \(Ficticia\) · 2 de 3 visitas agendadas/)).toBeInTheDocument()
   })
@@ -120,6 +123,60 @@ describe('AgendamentoParticipantePage (T77)', () => {
 
     expect(reagendar).toHaveBeenCalledWith('va-1', { dataHora: '2026-11-27T10:15' })
     expect(await screen.findByText('Retorno 30 dias reagendada para 27/11/2026 10:15.')).toBeInTheDocument()
+  })
+
+  it('RQ-T182-02/03/06: prévia e conflito no agendamento; mantém valores, foca a hora e permite corrigir', async () => {
+    agendar
+      .mockRejectedValueOnce(erroHttp(409, 'Conflito', 'CONFLITO_DE_HORARIO', {
+        visitaAgendadaId: 'va-2',
+        visitaNome: 'Triagem',
+        estudoTitulo: 'Estudo X',
+        dataHora: '2026-12-26T23:00:00-03:00',
+        dataHoraTermino: '2026-12-27T00:00:00-03:00',
+      }))
+      .mockResolvedValueOnce(agendamentoDe({ dataHora: '2026-12-26T22:00:00-03:00' }))
+    renderizar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Agendar Retorno 60 dias' }))
+
+    const formulario = screen.getByRole('form', { name: 'Agendar Retorno 60 dias' })
+    const data = within(formulario).getByLabelText('Data')
+    const hora = within(formulario).getByLabelText('Hora')
+    expect(within(formulario).getByText('Término previsto: 25/12/2026 10:00 · Duração: 1 h')).toBeInTheDocument()
+    fireEvent.change(data, { target: { value: '2026-12-26' } })
+    fireEvent.change(hora, { target: { value: '23:30' } })
+    expect(within(formulario).getByText('Término previsto: 27/12/2026 00:30 · Duração: 1 h')).toBeInTheDocument()
+
+    await userEvent.click(within(formulario).getByRole('button', { name: 'Salvar' }))
+    const alerta = await within(formulario).findByRole('alert')
+    expect(alerta).toHaveTextContent('Conflito com «Triagem» do estudo «Estudo X» (26/12/2026 23:00 – 27/12/2026 00:00)')
+    expect(data).toHaveValue('2026-12-26')
+    expect(hora).toHaveValue('23:30')
+    expect(hora).toHaveFocus()
+    expect(data).toHaveAttribute('aria-describedby', alerta.id)
+    expect(hora).toHaveAttribute('aria-describedby', alerta.id)
+    expect(hora).toHaveAttribute('aria-invalid', 'true')
+    expect(agendar).toHaveBeenCalledWith(PARTICIPACAO_ID, {
+      visitaPlanejadaId: retornoSemAgendamento.visitaPlanejadaId, dataHora: '2026-12-26T23:30',
+    })
+
+    fireEvent.change(hora, { target: { value: '22:00' } })
+    expect(within(formulario).queryByRole('alert')).not.toBeInTheDocument()
+    expect(hora).not.toHaveAttribute('aria-invalid')
+    expect(within(formulario).getByText('Término previsto: 26/12/2026 23:00 · Duração: 1 h')).toBeInTheDocument()
+    await userEvent.click(within(formulario).getByRole('button', { name: 'Salvar' }))
+    expect(agendar).toHaveBeenLastCalledWith(PARTICIPACAO_ID, {
+      visitaPlanejadaId: retornoSemAgendamento.visitaPlanejadaId, dataHora: '2026-12-26T22:00',
+    })
+    expect(screen.queryByRole('form', { name: 'Agendar Retorno 60 dias' })).not.toBeInTheDocument()
+  })
+
+  it('RQ-T182-02: o reagendamento usa a duração gravada da visita, não a prevista', async () => {
+    visitasDoParticipanteApi.mockResolvedValue([
+      { ...retornoAgendado, duracaoMinutos: 120, agendamento: agendamentoDe({ duracaoMinutos: 45 }) },
+    ])
+    renderizar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Reagendar Retorno 30 dias' }))
+    expect(screen.getByText('Término previsto: 25/11/2026 10:15 · Duração: 45 min')).toBeInTheDocument()
   })
 
   it('DATA_FORA_DA_JANELA mostra a janela válida junto do campo de data e põe o foco nele', async () => {

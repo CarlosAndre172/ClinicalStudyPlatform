@@ -181,6 +181,24 @@ describe('Detalhe da visita: ao voltar do formulário (T126, RQ-04)', () => {
     expect(proximas).toHaveBeenCalledTimes(1);
   });
 
+  it('RQ-T182-05: ao voltar ao foco, mostra início, término e duração atualizados pela API', async () => {
+    const reagendada: MinhaVisita = {
+      ...visita,
+      dataHora: '2026-11-25T14:00:00-03:00',
+      dataHoraTermino: '2026-11-25T15:30:00-03:00',
+      duracaoMinutos: 90,
+    };
+    jest.spyOn(visitasApi, 'proximas').mockResolvedValue([reagendada]);
+    await abrir();
+    expect(screen.getByLabelText('Duração: 1 h')).toBeTruthy();
+
+    await act(async () => simularFoco());
+
+    expect(await screen.findByText('25/11/2026 14:00 – 15:30')).toBeTruthy();
+    expect(screen.getByLabelText('Duração: 1 h 30 min')).toBeTruthy();
+    expect(screen.queryByText('24/11/2026 09:30 – 10:30')).toBeNull();
+  });
+
   it('voltar sem aviso apenas recarrega a visita', async () => {
     jest.spyOn(visitasApi, 'proximas').mockResolvedValue([confirmada]);
     await abrir();

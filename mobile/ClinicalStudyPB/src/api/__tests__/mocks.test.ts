@@ -74,6 +74,7 @@ describe('modo de mocks (respostas no formato do contrato)', () => {
     for (const visita of [...proximas, ...historico.conteudo]) {
       expect(visita.duracaoMinutos).toBe(60);
       expect(Date.parse(visita.dataHoraTermino) - Date.parse(visita.dataHora)).toBe(60 * 60_000);
+      expect(visita.dataHoraTermino.slice(-6)).toBe(visita.dataHora.slice(-6));
     }
   });
 
