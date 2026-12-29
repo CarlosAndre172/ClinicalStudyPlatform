@@ -3,7 +3,7 @@
 > **Sprint 5** · PBI-34 · RF23 Duração das visitas e conflito de horários  
 > **Responsável:** I3 · **Estimativa:** 4h · **Prazo:** Qui 31/12  
 > **Depende de:** T180, T182  
-> **Situação:** ⬜ A implementar
+> **Situação:** Implementada e validada localmente e no CI do commit `a115886`; revisão da PR e integração pendentes.
 
 > Antes de começar, leia as [convenções e o contrato compartilhado da Sprint 5](00-convencoes-e-contrato-compartilhado.md): ajustes ao planejamento, endpoints, DTOs, códigos de erro, tabelas e dados de demonstração valem para esta task. A origem dos requisitos está na [seção 9](#9-origem-dos-requisitos-especificação-e-planejamento).
 
@@ -13,7 +13,7 @@ Cobrir a regra de conflito com testes de fronteira, de conflito entre estudos, d
 
 ## 2. Contexto: o que já existe e deve ser reaproveitado
 
-- `AgendamentoConcorrenciaTest` e `DisparoSimultaneo` (disparo simultâneo, sem `@Transactional`, limpeza no `@AfterEach`); `CenarioVisitaAgendada` e `CenarioRecrutamento` montam estudos, participações e agendamentos.
+- `AgendamentoConcorrenciaTest` e `DisparoSimultaneo` (disparo simultâneo, sem `@Transactional`, limpeza no `@AfterEach`); `CenarioSolicitacao` foi reaproveitado e estendido para montar participações com ou sem conta e visitas previstas com duração; `CenarioRecrutamento` auxilia a criação dos agendamentos pela API.
 - O job `Backend (testes no PostgreSQL)` é o que prova o bloqueio real.
 
 ## 3. Onde implementar
@@ -21,12 +21,14 @@ Cobrir a regra de conflito com testes de fronteira, de conflito entre estudos, d
 | Arquivo | Ação | Responsabilidade |
 |---|---|---|
 | `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/RegraConflitoDeHorarioTest.java` | Alterar | Matriz de fronteiras |
-| `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/ConflitoDeHorarioServiceTest.java` | Alterar | Entre estudos e sem conta |
+| `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/ConflitoDeHorarioServiceTest.java` | Alterar | Ignorar a própria visita no reagendamento sem ignorar outra sobreposição |
 | `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/AgendamentoConflitoEndpointTest.java` | Alterar | Todos os status |
 | `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/AgendamentoConflitoConcorrenciaTest.java` | Criar | Concorrência no PostgreSQL |
-| `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/support/CenarioVisitaAgendada.java` | Alterar | Duração e conta entre estudos |
+| `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/support/CenarioSolicitacao.java` | Alterar | Duração, participações com ou sem conta e conta entre estudos |
 | `web/ClinicalStudyPB/src/pages/estudos/detalhe/acompanhamento/AgendamentoParticipantePage.test.tsx` | Alterar | Mensagem do 409 |
 | `web/ClinicalStudyPB/src/pages/estudos/detalhe/acompanhamento/FormularioDataHora.test.tsx` | Criar | Valores mantidos no erro |
+| `mobile/ClinicalStudyPB/src/telas/__tests__/detalhe-visita-acoes.test.tsx` | Alterar | Término no detalhe nos limites de duração |
+| `docs/testes/testes-t183.md` | Criar | Evidências, comandos e rastreabilidade dos requisitos |
 
 ## 4. Requisitos a implementar
 
@@ -60,8 +62,10 @@ Os itens acima; `./mvnw verify` (incluindo o perfil PostgreSQL do CI) e `npm tes
 
 ## 7. Critérios de aceite
 
-- [ ] Fronteiras, conflito entre estudos e reagendamento cobertos.
-- [ ] A concorrência prova que nenhum horário sobreposto é gravado.
+- [x] Fronteiras, conflito entre estudos e reagendamento cobertos.
+- [x] A concorrência prova que nenhum horário sobreposto é gravado nas disputas testadas.
+
+Os resultados dos 10 requisitos, as coberturas e as instruções de reprodução estão em [testes-t183.md](../../testes/testes-t183.md). A aprovação técnica dos cenários não substitui a revisão da PR por outro integrante nem a integração prévia da T182.
 
 ## 8. Cuidados e fora de escopo
 

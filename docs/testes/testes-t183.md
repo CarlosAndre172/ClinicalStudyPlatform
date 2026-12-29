@@ -200,13 +200,34 @@ O JaCoCo 0.8.14 analisou 123 classes e finalizou a geração com `BUILD SUCCESS`
 
 As três classes têm zero instruções, ramificações, linhas e métodos não cobertos. A cobertura é da suíte H2 antes da reexecução isolada, não uma medição exclusiva dos testes novos. O gate aprovado no PostgreSQL foi medido separadamente pelo `verify`.
 
-## 7. Aceite e passagem de bastão
+## 7. Validação posterior no CI
+
+Em 29/12/2026, os workflows da PR #20 associados ao head `a115886bd633a5bb596686b6ad2a5ba317e41334` concluíram com sucesso. O checkout da PR testou a integração desse head com a base `develop` de então (`359a11b54c3472f09d80b79aab0d16fea20590b8`).
+
+| Job | Resultado confirmado nos logs |
+|---|---|
+| Backend (Java 21 + Maven, H2) | 2102/2102, sem falhas, erros ou ignorados |
+| Backend (testes no PostgreSQL 16.16) | 2102/2102, sem falhas, erros ou ignorados; 53/53 na classe de concorrência RF23 |
+| Web (React + Vite) | 567/567 em 46 arquivos; lint e build aprovados |
+| Mobile (Expo) | 424/424 em 31 suítes; lint e typecheck aprovados |
+| Ambiente Docker (T67) | Aprovado |
+| E2E Web (Smoke) | 10/10 aprovados; regressão completa da main não executada neste evento |
+
+O JaCoCo do CI registrou **99,5% de cobertura de linhas de negócio** (2077/2087) e 99,4% do backend medido (2584/2599), com o gate mínimo de 80% aprovado.
+
+- [CI — execução 52611839705](https://github.com/CarlosAndre172/ClinicalStudyPlatform/actions/runs/52611839705)
+- [E2E Web — execução 52611839729](https://github.com/CarlosAndre172/ClinicalStudyPlatform/actions/runs/52611839729)
+
+As ocorrências locais descritas nas seções anteriores não se repetiram neste CI. Isso não comprova que a ambiguidade da ordenação da RF09 foi corrigida; ela permanece fora do escopo. O smoke existente também não substitui o E2E específico do RF23 previsto na T184.
+
+## 8. Aceite e passagem de bastão
 
 - [x] RQ-T183-01 a RQ-T183-03: fronteiras e situações das visitas.
 - [x] RQ-T183-04 a RQ-T183-06: conflito entre estudos, reagendamento da própria visita e atendimento de pedido.
 - [x] RQ-T183-07 a RQ-T183-09: concorrência com PostgreSQL, incluindo 50 rodadas de agendamento/reagendamento sem sobreposição ou deadlock observado.
 - [x] RQ-T183-10: testes de componente Web e Mobile.
 - [x] Cobertura das classes de conflito registrada e gate de negócio aprovado no PostgreSQL.
-- [ ] Revisão, PR e CI: conferir os resultados, incluindo as ocorrências de regressão descritas acima.
+- [x] CI aprovado para o commit `a115886`, incluindo as regressões anteriormente intermitentes.
+- [ ] Revisão por outro integrante e integração da PR #20 após a T182; conferir o CI da versão final da PR.
 
 A T183 acrescenta somente testes, fixtures de testes e documentação. Não modifica o contrato OpenAPI, regras de negócio, migrations, telas de produção ou dependências. As evidências são os resultados automatizados transcritos neste documento; as capturas das interfaces estão nas [evidências da T182](testes-t182.md). A T184 deverá validar o fluxo E2E com backend real e concluir as evidências e a passagem de bastão do PBI-34. A conclusão dos requisitos da T183 não implica automaticamente aprovação do PBI.
