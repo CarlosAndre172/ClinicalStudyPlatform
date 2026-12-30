@@ -7,7 +7,7 @@ import { nomeFicticio, sufixoUnico } from '../support/unico'
 const PRIMEIRA = 'Triagem RF23'
 const SEGUNDA = 'Retorno RF23'
 
-test.describe('Duração e conflito de horários (RF23)', { tag: '@regressao' }, () => {
+test.describe('Duração e conflito de horários (RF23)', { tag: ['@smoke', '@regressao'] }, () => {
   test.use(comoPerfil('COORDENADOR'))
 
   test('recusa sobreposição e aceita início exatamente no término', async ({ page, paginaAgendamento }, testInfo) => {

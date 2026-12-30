@@ -69,3 +69,19 @@ Durante a regressão, foram adequados os testes dos dados demo de solicitações
 O cenário RF13 foi aprovado na regressão completa, mas não foi validado especificamente durante a madrugada.
 
 A regressão local foi concluída com sucesso. A validação da CI remota permanece pendente até a publicação da branch e a abertura da Pull Request.
+
+## 7. Ajustes após revisão técnica
+
+- Cenário E2E do RF23 marcado com `@smoke` e `@regressao`, garantindo sua seleção nos dois fluxos de testes.
+- Seleção pelo smoke confirmada e três repetições do cenário E2E aprovadas.
+- Testes dos dados demo reforçados para verificar o vínculo, a duração, o horário e a situação da visita conflitante no outro estudo.
+- Regressão direcionada dos dados demo: 25 testes aprovados, sem falhas.
+- README atualizado com os novos vínculos e agendamentos da conta de demonstração.
+
+### Cuidados com os dados de demonstração
+
+Em bancos populados em datas diferentes, as janelas de agendamento dos estudos podem não coincidir. Para demonstrar o conflito entre estudos, conferir previamente as datas efetivas e as janelas do RF12.
+
+Recomenda-se utilizar uma carga recente em ambiente exclusivo de demonstração, preservando os bancos existentes.
+
+A validação das janelas foi realizada em uma carga nova. A execução na CI remota permanece pendente.

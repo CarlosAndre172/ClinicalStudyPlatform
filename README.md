@@ -726,7 +726,7 @@ As contas abaixo e a senha compartilhada são **fictícias**, destinadas somente
 | Pesquisador | `demo.pesquisador@clinicalstudy.test` | `senha-de-teste` | Web | Estudos em todos os estados, avaliações, painel e relatórios |
 | Coordenador | `demo.coordenador@clinicalstudy.test` | `senha-de-teste` | Web | Recrutamento, agenda, pedidos e retiradas |
 | Participante | `demo.solicitante@clinicalstudy.test` | `senha-de-teste` | Mobile | Estudo ativo, visita com presença confirmada e pedido de reagendamento |
-| Pesquisador com dois papéis (RF31) | `demo.doispapeis@clinicalstudy.test` | `senha-de-teste` | Web e Mobile | Pesquisadora em "Demo - Papéis por estudo A" (web) e participante `CAND-001` em "Demo - Papéis por estudo B" (app, duas visitas futuras) |
+| Pesquisador com dois papéis (RF31) | `demo.doispapeis@clinicalstudy.test` | `senha-de-teste` | Web e Mobile | Pesquisadora em "Demo - Papéis por estudo A" (web) e participante `CAND-001` em "Demo - Papéis por estudo B" (app, três visitas agendadas). Também vinculada ao estudo "Demo - Duração e conflito" como `CAND-003`, para demonstração do conflito entre estudos (RF23) |
 
 O cenário consolidado inclui estudos em planejamento, recrutamento, execução e encerrado; candidatos em diferentes etapas; visitas agendadas, realizadas, ausentes e canceladas; resultados de atividades; pedidos pendentes e atendidos; e participantes retirados sem visitas futuras ainda agendadas. A conta participante da tabela está vinculada ao cenário mobile da Sprint 4.
 
