@@ -29,6 +29,7 @@ export function DialogoAtender({ solicitacao, aoFechar, aoAtender, aoJaRespondid
   const [enviando, setEnviando] = useState(false)
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [erroData, setErroData] = useState<string | null>(null)
+  const [erroConflito, setErroConflito] = useState<string | null>(null)
 
   const janela = janelaDaSolicitacao(solicitacao)
   const preferenciaForaDaJanela = Boolean(solicitacao.dataPreferida) && !preferenciaEstaNaJanela(solicitacao)
@@ -43,12 +44,13 @@ export function DialogoAtender({ solicitacao, aoFechar, aoAtender, aoJaRespondid
     setEnviando(true)
     setErroGeral(null)
     setErroData(null)
+    setErroConflito(null)
     try {
       const atualizada = await solicitacoesApi.atender(solicitacao.id, { dataHora })
       aoAtender(atualizada)
       aoFechar()
     } catch (falha) {
-      const { geral, data, jaRespondida } = interpretarErroDeAtendimento(falha, janela)
+      const { geral, data, conflito, jaRespondida } = interpretarErroDeAtendimento(falha, janela)
       if (jaRespondida && geral && aoJaRespondida) {
         aoJaRespondida(geral)
         aoFechar()
@@ -56,6 +58,7 @@ export function DialogoAtender({ solicitacao, aoFechar, aoAtender, aoJaRespondid
       }
       setErroGeral(geral)
       setErroData(data)
+      setErroConflito(conflito ?? null)
     } finally {
       setEnviando(false)
     }
@@ -119,6 +122,8 @@ export function DialogoAtender({ solicitacao, aoFechar, aoAtender, aoJaRespondid
           enviando={enviando}
           erroGeral={erroGeral}
           erroData={erroData}
+          erroConflito={erroConflito}
+          onAlterarHorario={() => setErroConflito(null)}
           onSalvar={confirmar}
           onCancelar={aoFechar}
         />

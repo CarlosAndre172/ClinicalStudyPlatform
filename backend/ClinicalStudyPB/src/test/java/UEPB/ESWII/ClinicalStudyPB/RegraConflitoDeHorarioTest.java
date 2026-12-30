@@ -35,7 +35,11 @@ class RegraConflitoDeHorarioTest {
             "15, 30, true",
             "59, 60, true",
             "60, 60, false",
-            "61, 60, false"
+            "61, 60, false",
+            "-1, 1, false",
+            "0, 1, true",
+            "59, 1, true",
+            "60, 1, false"
     })
     @DisplayName("Compara intervalos adjacentes, separados, sobrepostos, contidos e iguais")
     void comparaIntervalos(int deslocamento, int duracao, boolean esperado) {

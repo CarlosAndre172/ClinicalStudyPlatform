@@ -2,7 +2,7 @@ import { converterErro } from '../../../../api/erros'
 import type { SolicitacaoResponse } from '../../../../api/tipos'
 import type { PerfilUsuario } from '../../../../types/usuario'
 import { dataHoraParaData, dataHoraParaHora } from '../../../../utils/datas'
-import { mensagemDeAgendamento, type JanelaDaVisita } from '../acompanhamento/mensagensAcompanhamento'
+import { mensagemDeAgendamento, mensagemDeConflitoHorario, type JanelaDaVisita } from '../acompanhamento/mensagensAcompanhamento'
 
 export const RESPOSTA_RECUSA_MINIMO = 5
 export const RESPOSTA_RECUSA_MAXIMO = 500
@@ -94,11 +94,14 @@ export function mensagemDeSolicitacao(
 export type ErroAtendimento = {
   geral: string | null
   data: string | null
+  conflito?: string
   jaRespondida: boolean
 }
 
 export function interpretarErroDeAtendimento(falha: unknown, janela?: JanelaDaVisita): ErroAtendimento {
   const convertido = converterErro(falha)
+  const conflito = mensagemDeConflitoHorario(convertido)
+  if (conflito) return { geral: null, data: null, conflito, jaRespondida: false }
   const mensagem = mensagemDeSolicitacao(convertido.codigo, convertido.mensagem, janela)
   if (convertido.codigo === 'SOLICITACAO_JA_RESPONDIDA') {
     return { geral: mensagem, data: null, jaRespondida: true }

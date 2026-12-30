@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Campo } from '../../../../components/ui/Campo'
+import { formatarDataHora } from '../../../../utils/datas'
+import { formatarDuracaoHorario } from '../../../../utils/duracaoVisita'
+import { calcularTerminoPrevisto } from '../../../../utils/formatarHorario'
 import type { JanelaDaVisita } from './mensagensAcompanhamento'
 
 type FormularioDataHoraProps = {
@@ -8,6 +11,8 @@ type FormularioDataHoraProps = {
   // Valores iniciais: a sugestão (agendar) ou a data atual do agendamento (reagendar)
   dataInicial: string
   horaInicial: string
+  // Duração da visita, quando conhecida (RF23).
+  duracaoMinutos?: number
   // Quando conhecida, limita o campo de data à janela válida (o servidor continua validando)
   janela?: JanelaDaVisita
   rotuloSalvar: string
@@ -16,6 +21,8 @@ type FormularioDataHoraProps = {
   erroGeral?: string | null
   // Erro que pertence à data (fora da janela, no passado ou erro por campo do servidor)
   erroData?: string | null
+  erroConflito?: string | null
+  onAlterarHorario?: () => void
   // Recebe a data e hora locais, sem fuso (aaaa-mm-ddTHH:mm), como o contrato pede
   onSalvar: (dataHora: string) => void
   onCancelar: () => void
@@ -27,11 +34,14 @@ export function FormularioDataHora({
   titulo,
   dataInicial,
   horaInicial,
+  duracaoMinutos,
   janela,
   rotuloSalvar,
   enviando,
   erroGeral,
   erroData,
+  erroConflito,
+  onAlterarHorario,
   onSalvar,
   onCancelar,
 }: FormularioDataHoraProps) {
@@ -40,11 +50,16 @@ export function FormularioDataHora({
   const [erroLocal, setErroLocal] = useState<{ data?: string; hora?: string }>({})
   const campoData = useRef<HTMLInputElement>(null)
   const campoHora = useRef<HTMLInputElement>(null)
+  const idConflito = useId()
+  const terminoPrevisto = duracaoMinutos !== undefined
+    ? calcularTerminoPrevisto(`${data}T${hora}`, duracaoMinutos)
+    : null
 
   // Foco no primeiro campo com erro vindo do servidor (RQ-T77-19)
   useEffect(() => {
-    if (erroData) campoData.current?.focus()
-  }, [erroData])
+    if (erroConflito) campoHora.current?.focus()
+    else if (erroData) campoData.current?.focus()
+  }, [erroData, erroConflito])
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -71,10 +86,14 @@ export function FormularioDataHora({
             ref={campoData}
             type="date"
             value={data}
+            disabled={enviando}
+            aria-describedby={erroConflito ? idConflito : undefined}
+            aria-invalid={erroConflito ? true : undefined}
             min={janela?.inicio}
             max={janela?.fim}
             onChange={(e) => {
               setData(e.target.value)
+              onAlterarHorario?.()
               setErroLocal((atual) => ({ ...atual, data: undefined }))
             }}
           />
@@ -84,13 +103,27 @@ export function FormularioDataHora({
             ref={campoHora}
             type="time"
             value={hora}
+            disabled={enviando}
+            aria-describedby={erroConflito ? idConflito : undefined}
+            aria-invalid={erroConflito ? true : undefined}
             onChange={(e) => {
               setHora(e.target.value)
+              onAlterarHorario?.()
               setErroLocal((atual) => ({ ...atual, hora: undefined }))
             }}
           />
         </Campo>
       </div>
+      {terminoPrevisto && duracaoMinutos !== undefined && (
+        <p className="texto-suave">
+          Término previsto: {formatarDataHora(terminoPrevisto)} · Duração: {formatarDuracaoHorario(duracaoMinutos)}
+        </p>
+      )}
+      {erroConflito && (
+        <p id={idConflito} className="alerta alerta--erro" role="alert">
+          {erroConflito}
+        </p>
+      )}
       {erroGeral && (
         <p className="alerta alerta--erro" role="alert">
           {erroGeral}

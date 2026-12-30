@@ -11,7 +11,7 @@ import { cores, espaco } from '@/components/tema';
 import { Botao, Cartao, Tela, estilos } from '@/components/ui';
 import { useEnvio } from '@/hooks/useEnvio';
 import { useVisitaAtual } from '@/hooks/useVisitaAtual';
-import { formatarDataHora } from '@/utils/datas';
+import { formatarDuracaoHorario, formatarIntervalo } from '@/utils/formatarHorario';
 import {
   MSG_VISITA_FORA_DAS_PROXIMAS,
   mensagemDaSolicitacao,
@@ -85,7 +85,8 @@ export default function DetalheVisitaScreen() {
       <Cartao>
         <Selo rotulo={rotuloSituacaoVisita(visita.situacao)} tom={tomSituacaoVisita(visita.situacao)} />
         <SelosDaVisita visita={visita} />
-        <Campo rotulo="Data e hora" valor={formatarDataHora(visita.dataHora)} />
+        <Campo rotulo="Horário agendado" valor={formatarIntervalo(visita.dataHora, visita.dataHoraTermino)} />
+        <Campo rotulo="Duração" valor={formatarDuracaoHorario(visita.duracaoMinutos)} />
         <Campo rotulo="Estudo" valor={visita.estudoTitulo} />
         {presenca ? <Campo rotulo="Presença" valor={presenca} testID="texto-presenca-confirmada" /> : null}
         {visita.situacao === 'CANCELADA' && visita.motivo ? <Campo rotulo="Motivo" valor={visita.motivo} /> : null}

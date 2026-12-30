@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MinhaVisita } from '@/api/visitas';
 import { formatarDataHora } from '@/utils/datas';
+import { formatarIntervalo } from '@/utils/formatarHorario';
 import { descricaoDaVisita, rotuloSituacaoVisita, tomSituacaoVisita } from '@/utils/visitas';
 import { Selo } from './Selo';
 import { SelosDaVisita } from './SelosDaVisita';
@@ -20,7 +21,7 @@ export function CartaoVisita({ visita, aoAbrir }: Props) {
       style={({ pressed }) => [local.cartao, pressed && { opacity: 0.7 }]}
     >
       <View style={local.cabecalho}>
-        <Text style={local.dataHora}>{formatarDataHora(visita.dataHora)}</Text>
+        <Text style={local.dataHora}>{formatarIntervalo(visita.dataHora, visita.dataHoraTermino)}</Text>
         <Selo rotulo={rotuloSituacaoVisita(visita.situacao)} tom={tomSituacaoVisita(visita.situacao)} />
       </View>
       <SelosDaVisita visita={visita} />
@@ -54,8 +55,8 @@ const local = StyleSheet.create({
     padding: espaco[4],
     gap: espaco[2],
   },
-  cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espaco[2] },
-  dataHora: { fontSize: 16, fontWeight: '600', color: cores.primaria },
+  cabecalho: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: espaco[2] },
+  dataHora: { fontSize: 16, fontWeight: '600', color: cores.primaria, maxWidth: '100%' },
   nome: { fontSize: 18, fontWeight: '700', color: cores.texto },
   atividades: { gap: espaco[1], paddingTop: espaco[2], borderTopWidth: 1, borderTopColor: cores.borda },
   atividadesTitulo: { fontSize: 14, fontWeight: '600', color: cores.texto },

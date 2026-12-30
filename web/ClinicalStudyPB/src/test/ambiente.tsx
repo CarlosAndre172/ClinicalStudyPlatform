@@ -21,11 +21,11 @@ export const estudoBase: Estudo = {
 }
 
 /** Erro HTTP da API no formato único {"erro", "codigo"}. */
-export function erroHttp(status: number, mensagem: string, codigo?: string): AxiosError {
+export function erroHttp(status: number, mensagem: string, codigo?: string, detalhes?: unknown): AxiosError {
   const resposta = {
     status,
     statusText: '',
-    data: { erro: mensagem, codigo },
+    data: { erro: mensagem, codigo, ...(detalhes !== undefined ? { detalhes } : {}) },
     headers: {},
     config: { headers: new AxiosHeaders() },
   } as AxiosResponse

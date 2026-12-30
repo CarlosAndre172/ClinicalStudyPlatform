@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { solicitacoesApi } from '../../../../api/solicitacoes'
@@ -179,6 +179,33 @@ describe('DialogoAtender (T134)', () => {
       'O estudo não está em recrutamento nem em execução: não é possível atender reagendamentos.',
     )
     expect(aoFechar).not.toHaveBeenCalled()
+  })
+
+  it('RF23: atendimento em conflito mostra detalhes, mantém os dados e não fecha o diálogo', async () => {
+    atender.mockRejectedValueOnce(erroHttp(409, 'Conflito', 'CONFLITO_DE_HORARIO', {
+      visitaAgendadaId: 'va-2',
+      visitaNome: 'Retorno B',
+      estudoTitulo: 'Estudo X',
+      dataHora: '2026-12-12T14:00:00-03:00',
+      dataHoraTermino: '2026-12-12T15:00:00-03:00',
+    }))
+    const aoFechar = vi.fn()
+    const aoAtender = vi.fn()
+    render(<DialogoAtender solicitacao={solicitacaoBase()} aoFechar={aoFechar} aoAtender={aoAtender} />)
+
+    const data = screen.getByLabelText('Data')
+    const hora = screen.getByLabelText('Hora')
+    fireEvent.change(data, { target: { value: '2026-12-12' } })
+    fireEvent.change(hora, { target: { value: '14:30' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar atendimento' }))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('Conflito com «Retorno B» do estudo «Estudo X» (12/12/2026 14:00 – 15:00)')
+    expect(data).toHaveValue('2026-12-12')
+    expect(hora).toHaveValue('14:30')
+    expect(hora).toHaveAttribute('aria-describedby', alerta.id)
+    expect(hora).toHaveFocus()
+    expect(aoFechar).not.toHaveBeenCalled()
+    expect(aoAtender).not.toHaveBeenCalled()
   })
 
   it('trata SOLICITACAO_JA_RESPONDIDA chamando aoJaRespondida e fechando, ou exibindo alerta sem callback', async () => {

@@ -7,8 +7,18 @@ export function duracaoValida(minutos: number): boolean {
   return Number.isInteger(minutos) && minutos >= DURACAO_MINIMA && minutos <= DURACAO_MAXIMA
 }
 
+// T179: os cartões de visitas previstas mantêm a convenção de minutos até 119.
 export function formatarDuracaoVisita(minutos: number): string {
-  if (minutos < 120) return `${minutos} min`
+  return formatarDuracao(minutos, 120)
+}
+
+// T182: nas telas de horário, uma visita de 60 minutos é exibida como 1 h.
+export function formatarDuracaoHorario(minutos: number): string {
+  return formatarDuracao(minutos, 60)
+}
+
+function formatarDuracao(minutos: number, minimoParaHoras: number): string {
+  if (minutos < minimoParaHoras) return `${minutos} min`
   const horas = Math.floor(minutos / 60)
   const restantes = minutos % 60
   return restantes === 0 ? `${horas} h` : `${horas} h ${restantes} min`

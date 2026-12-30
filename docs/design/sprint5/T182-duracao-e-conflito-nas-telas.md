@@ -3,7 +3,7 @@
 > **Sprint 5** · PBI-34 · RF23 Duração das visitas e conflito de horários  
 > **Responsável:** I3 · **Estimativa:** 3h · **Prazo:** Qua 30/12  
 > **Depende de:** T181  
-> **Situação:** ⬜ A implementar
+> **Situação:** Implementada e validada localmente (testes e capturas com mocks); revisão da PR e integração pendentes.
 
 > Antes de começar, leia as [convenções e o contrato compartilhado da Sprint 5](00-convencoes-e-contrato-compartilhado.md): ajustes ao planejamento, endpoints, DTOs, códigos de erro, tabelas e dados de demonstração valem para esta task. A origem dos requisitos está na [seção 9](#9-origem-dos-requisitos-especificação-e-planejamento).
 
@@ -53,12 +53,14 @@ Seção 4.2 das convenções (`duracaoMinutos`, `dataHoraTermino`) e `CONFLITO_D
 
 ## 6. Testes
 
-Web: formatação do intervalo (mesmo dia, virada de dia), diálogo com 409 mantendo os valores, mensagem por código, somente leitura do pesquisador. App: detalhe com término. Os testes completos são da T183.
+Web: formatação do intervalo (mesmo dia, virada de dia), diálogo com 409 mantendo os valores, mensagem por código, somente leitura do pesquisador. App: detalhe com término. Os testes completos são da T183. Resultados e evidências visuais: [testes da T182](../../testes/testes-t182.md).
 
 ## 7. Critérios de aceite
 
-- [ ] Início e término aparecem na agenda, no agendamento e no app.
-- [ ] O 409 indica a visita em conflito e não apaga o que foi digitado.
+- [x] Início e término aparecem na agenda, no agendamento e no app.
+- [x] O 409 indica a visita em conflito e não apaga o que foi digitado.
+
+> Critérios confirmados por testes automatizados e capturas das interfaces com dados fictícios (ver evidências). O E2E com backend real permanece na T184.
 
 ## 8. Cuidados e fora de escopo
 
