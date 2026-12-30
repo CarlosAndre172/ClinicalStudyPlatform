@@ -48,4 +48,24 @@ No estudo **Demo - Duração e conflito**, CAND-001 tem visita das 10h às 11h; 
 - PostgreSQL: migration aplicada sobre dados existentes; reexecução do SQL em transação com rollback, sem novas inserções.
 - Capturas: [duração](../imagens/sprint5/rf23-duracao.png), [conflito](../imagens/sprint5/rf23-conflito.png) e [horário livre](../imagens/sprint5/rf23-horario-livre.png).
 
-A regressão geral e a execução no CI ainda devem ser confirmadas antes do encerramento da entrega. Os dados demo de cancelamento e conflito entre estudos foram conferidos no banco; essa conferência não substitui testes funcionais.
+Os dados demo de cancelamento e conflito entre estudos foram conferidos no banco; essa conferência não substitui testes funcionais.
+
+## 6. Resultado final da regressão local
+
+| Validação | Resultado |
+|---|---|
+| Backend — Maven clean verify | 2.103 testes aprovados |
+| Backend — JaCoCo | Todos os limites atendidos |
+| Web — Build e lint | Aprovados |
+| Web — Vitest | 567 testes aprovados |
+| Web — Playwright | 56 testes aprovados |
+| Mobile — TypeScript | Aprovado |
+| Mobile — Lint | Zero erros e um aviso em arquivo gerado pelo Expo |
+| Mobile — Jest | 424 testes aprovados |
+| **Total** | **3.150 testes aprovados** |
+
+Durante a regressão, foram adequados os testes dos dados demo de solicitações e o cenário E2E de desfecho de visitas (RF13), preservando as regras de negócio e as verificações originais.
+
+O cenário RF13 foi aprovado na regressão completa, mas não foi validado especificamente durante a madrugada.
+
+A regressão local foi concluída com sucesso. A validação da CI remota permanece pendente até a publicação da branch e a abertura da Pull Request.
