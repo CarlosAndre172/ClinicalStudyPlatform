@@ -23,6 +23,7 @@ class DemoSolicitacoesTest {
 
     private static final String SCRIPT = "db/demo/R__demo_26_solicitacoes.sql";
     private static final String ESTUDO = BancoDemo.ESTUDO_SOLICITACOES;
+    private static final String ESTUDO_DURACAO = "d8500000-0000-4000-8000-000000003401";
     /** Participantes criados pelo script 26 (a T142 acrescenta outros ao mesmo estudo). */
     private static final List<String> CODIGOS_DO_SCRIPT_26 = List.of("CAND-001", "CAND-002", "CAND-003");
 
@@ -119,9 +120,9 @@ class DemoSolicitacoesTest {
         assertThat(jdbc.queryForObject("select c.id from candidatos c join usuarios u on u.id = c.usuario_id "
                 + "where u.email = 'demo.participante@clinicalstudy.test'", String.class))
                 .isEqualTo("d6300000-0000-4000-8000-000000002311");
-        // fora dos estudos de papéis por estudo da Sprint 5 (T177), que têm a própria conta
+        // fora dos estudos de papéis por estudo (T177) e duração/conflito (T184)
         assertThat(jdbc.queryForObject("select count(usuario_id) from candidatos where estudo_id not in "
-                + "(cast(? as uuid), cast(? as uuid))", Integer.class, BancoDemo.ESTUDO_PAPEIS_A, BancoDemo.ESTUDO_PAPEIS_B))
+                + "(cast(? as uuid), cast(? as uuid), cast(? as uuid))", Integer.class, BancoDemo.ESTUDO_PAPEIS_A, BancoDemo.ESTUDO_PAPEIS_B, ESTUDO_DURACAO))
                 .isEqualTo(3);
     }
 
@@ -182,27 +183,27 @@ class DemoSolicitacoesTest {
     void naoAlteraASprint3() throws Exception {
         JdbcTemplate jdbc = demo();
         Map<String, Integer> escopo = banco.contagens(BancoDemo.ESTUDOS_DA_SPRINT3);
-        List<String> visitasDaSprint3 = visitasForaDoEstudoNovo(jdbc);
+        List<String> visitasDaSprint3 = visitasDaSprint3(jdbc);
 
         banco.executar(SCRIPT, 2);
 
         assertThat(banco.contagens(BancoDemo.ESTUDOS_DA_SPRINT3)).isEqualTo(escopo);
-        assertThat(visitasForaDoEstudoNovo(jdbc)).isEqualTo(visitasDaSprint3).hasSize(10);
+        assertThat(visitasDaSprint3(jdbc)).isEqualTo(visitasDaSprint3).hasSize(10);
         // o estudo de acompanhamento segue com 6 de 6 vagas ocupadas
         assertThat(jdbc.queryForObject("select count(*) from participacoes where estudo_id = cast(? as uuid)",
                 Integer.class, BancoDemo.ESTUDO_ACOMPANHAMENTO)).isEqualTo(6);
         // o escopo separa os dois mundos: o banco inteiro tem o estudo e a conta a mais, o escopo não; a T177 (RF31)
-        // acrescenta mais 2 estudos (Papéis por estudo A e B), 1 conta (demo.doispapeis@) e 2 visitas agendadas
-        assertThat(banco.contagens().get("estudos")).isEqualTo(escopo.get("estudos") + 2 + 2);
+        // acrescenta mais 2 estudos, 1 conta e 2 visitas; T184 acrescenta 1 estudo e 3 visitas, sem nova conta
+        assertThat(banco.contagens().get("estudos")).isEqualTo(escopo.get("estudos") + 2 + 2 + 1);
         assertThat(banco.contagens().get("usuarios")).isEqualTo(escopo.get("usuarios") + 1 + 1);
-        assertThat(banco.contagens().get("visitas_agendadas")).isEqualTo(escopo.get("visitas_agendadas") + 8 + 2);
+        assertThat(banco.contagens().get("visitas_agendadas")).isEqualTo(escopo.get("visitas_agendadas") + 8 + 2 + 3);
     }
 
-    private List<String> visitasForaDoEstudoNovo(JdbcTemplate jdbc) {
+    private List<String> visitasDaSprint3(JdbcTemplate jdbc) {
         return jdbc.queryForList("select cast(id as varchar) || situacao || cast(data_hora_agendada as varchar) "
                 + "from visitas_agendadas where participacao_id in (select id from participacoes "
-                + "where estudo_id <> cast(? as uuid) and estudo_id not in (cast(? as uuid), cast(? as uuid))) order by id",
-                String.class, ESTUDO, BancoDemo.ESTUDO_PAPEIS_A, BancoDemo.ESTUDO_PAPEIS_B);
+                + "where estudo_id in (cast(? as uuid), cast(? as uuid), cast(? as uuid), cast(? as uuid), cast(? as uuid))) order by id",
+                String.class, BancoDemo.ESTUDOS_DA_SPRINT3.toArray());
     }
 
     @Test

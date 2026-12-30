@@ -72,6 +72,27 @@ export class AgendamentoParticipantePage {
     await expect(this.page.getByRole('status').filter({ hasText: `${visita} agendada para` })).toHaveCount(0)
   }
 
+  /** RF23: tenta agendar e confere a mensagem e os campos preservados. */
+  async tentarAgendarComConflito(visita: string, data: string, hora: string, conflitante: string) {
+    await this.page.getByRole('button', { name: `Agendar ${visita}`, exact: true }).click()
+    const formulario = this.page.getByRole('form', { name: `Agendar ${visita}` })
+    await formulario.getByLabel('Data').fill(data)
+    await formulario.getByLabel('Hora').fill(hora)
+    await formulario.getByRole('button', { name: 'Salvar' }).click()
+    await expect(formulario.getByRole('alert')).toContainText(`Conflito com «${conflitante}»`)
+    await expect(formulario.getByLabel('Data')).toHaveValue(data)
+    await expect(formulario.getByLabel('Hora')).toHaveValue(hora)
+  }
+
+  /** RF23: corrige apenas a hora no formulário que permaneceu aberto. */
+  async corrigirHorarioEAgendar(visita: string, hora: string) {
+    const formulario = this.page.getByRole('form', { name: `Agendar ${visita}` })
+    await formulario.getByLabel('Hora').fill(hora)
+    await formulario.getByRole('button', { name: 'Salvar' }).click()
+    await expect(this.page.getByRole('status').filter({ hasText: `${visita} agendada para` })).toBeVisible()
+    await expect(formulario).toHaveCount(0)
+  }
+
   /** Volta a página (e qualquer área rolada) ao topo: com a página rolada, o cabeçalho fixo cai no meio da captura. */
   async rolarParaOTopo() {
     await this.page.evaluate(() => {
