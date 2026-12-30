@@ -47,7 +47,8 @@ class DemoDataIntegrationTest {
             "R__demo_26_solicitacoes.sql",
             "R__demo_28_pedidos_retirada.sql",
             "R__demo_29_release2_consolidada.sql",
-            "R__demo_33_papeis_por_estudo.sql");
+            "R__demo_33_papeis_por_estudo.sql",
+            "R__demo_34_duracao_conflito.sql");
 
     @Test
     @DisplayName("T63: o perfil normal nao executa a carga adicional de demonstracao")
@@ -466,8 +467,8 @@ class DemoDataIntegrationTest {
                 + "where u.email = 'demo.participante@clinicalstudy.test'", String.class)).isEqualTo("CAND-006");
         // T128: o estudo da Sprint 4 tem uma conta propria; o total nao entra na contagem da Sprint 3
         assertThat(jdbc.queryForObject("select count(usuario_id) from candidatos", Integer.class))
-                .as("um vinculo por conta (o indice uk_candidatos_usuario vale na carga do perfil demo)")
-                .isEqualTo(jdbc.queryForObject("select count(distinct usuario_id) from candidatos", Integer.class));
+                .as("um vinculo por conta e estudo")
+                .isEqualTo(jdbc.queryForObject("select count(*) from (select distinct usuario_id, estudo_id from candidatos where usuario_id is not null) pares", Integer.class));
         assertThat(vinculosDaSprint3(jdbc)).isEqualTo(2);
 
         Map<String, Integer> antes = contagens(jdbc);
