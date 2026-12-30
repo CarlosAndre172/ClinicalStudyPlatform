@@ -334,7 +334,9 @@ export class ApiE2E {
       dataSugerida: string
       janelaInicio: string
       janelaFim: string
-      agendamento: { id: string; situacao: string } | null
+      duracaoMinutos: number
+      dataHoraTermino: string | null
+      agendamento: { id: string; situacao: string; dataHora: string; duracaoMinutos: number; dataHoraTermino: string } | null
     }[]
   }
 
