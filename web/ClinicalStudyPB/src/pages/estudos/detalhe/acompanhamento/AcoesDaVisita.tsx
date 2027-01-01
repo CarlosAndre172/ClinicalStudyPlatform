@@ -30,6 +30,7 @@ export type VisitaDasAcoes = {
   situacao: SituacaoVisita
   // Data e hora atuais do agendamento (ISO com fuso, como a API devolve)
   dataHora: string
+  duracaoMinutos: number
   // Nomes usados nos rótulos dos botões e no diálogo do desfecho
   participanteNome: string
   visitaNome: string
@@ -53,6 +54,7 @@ export function AcoesDaVisita({ visita, aoAlterar }: AcoesDaVisitaProps) {
   const [enviando, setEnviando] = useState(false)
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [erroData, setErroData] = useState<string | null>(null)
+  const [erroConflito, setErroConflito] = useState<string | null>(null)
   // Confirmação do desfecho: fica aqui porque o botão desmonta quando a visita deixa de estar agendada
   const [confirmacaoDesfecho, setConfirmacaoDesfecho] = useState<string | null>(null)
 
@@ -73,20 +75,23 @@ export function AcoesDaVisita({ visita, aoAlterar }: AcoesDaVisitaProps) {
     setReagendando(false)
     setErroGeral(null)
     setErroData(null)
+    setErroConflito(null)
   }
 
   async function reagendar(dataHora: string) {
     setEnviando(true)
     setErroGeral(null)
     setErroData(null)
+    setErroConflito(null)
     try {
       await agendamentoApi.reagendar(visita.visitaAgendadaId, { dataHora })
       fechar()
       aoAlterar()
     } catch (falha) {
-      const { geral, data } = interpretarErroDeAgendamento(falha, janela)
+      const { geral, data, conflito } = interpretarErroDeAgendamento(falha, janela)
       setErroGeral(geral)
       setErroData(data)
+      setErroConflito(conflito ?? null)
     } finally {
       setEnviando(false)
     }
@@ -162,11 +167,14 @@ export function AcoesDaVisita({ visita, aoAlterar }: AcoesDaVisitaProps) {
               titulo={`Reagendar ${visita.visitaNome}`}
               dataInicial={dataHoraParaData(visita.dataHora)}
               horaInicial={dataHoraParaHora(visita.dataHora)}
+              duracaoMinutos={visita.duracaoMinutos}
               janela={janela}
               rotuloSalvar="Salvar"
               enviando={enviando}
               erroGeral={erroGeral}
               erroData={erroData}
+              erroConflito={erroConflito}
+              onAlterarHorario={() => setErroConflito(null)}
               onSalvar={reagendar}
               onCancelar={fechar}
             />

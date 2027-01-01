@@ -159,7 +159,8 @@ public class HistoricoParticipanteService {
         if (agendada == null) {
             return new VisitaDoHistorico(prevista.getId(), prevista.getNome(), prevista.getOrdem(),
                     prevista.getDiaPrevisto(), prevista.getTolerancia(), dataSugerida,
-                    SituacaoNoHistorico.NAO_AGENDADA, null, null, null, null, null, List.of(), null, List.of());
+                    SituacaoNoHistorico.NAO_AGENDADA, null, null, prevista.getDuracaoMinutos(), null,
+                    null, null, null, List.of(), null, List.of());
         }
         List<ResultadoDoHistorico> doAgendamento = new ArrayList<>(
                 resultadoPorAgendamento.getOrDefault(agendada.getId(), List.of()));
@@ -169,7 +170,8 @@ public class HistoricoParticipanteService {
         return new VisitaDoHistorico(prevista.getId(), prevista.getNome(), prevista.getOrdem(),
                 prevista.getDiaPrevisto(), prevista.getTolerancia(), dataSugerida,
                 SituacaoNoHistorico.de(agendada.getSituacao()), agendada.getId(),
-                comFuso(agendada.getDataHoraAgendada()), comFuso(agendada.getDataHoraRealizada()),
+                comFuso(agendada.getDataHoraAgendada()), agendada.getDuracaoMinutos(),
+                comFuso(agendada.dataHoraTermino()), comFuso(agendada.getDataHoraRealizada()),
                 agendada.getMotivo(), agendada.getObservacao(), List.copyOf(doAgendamento),
                 comFuso(agendada.getPresencaConfirmadaEm()), List.copyOf(pedidosDaVisita));
     }

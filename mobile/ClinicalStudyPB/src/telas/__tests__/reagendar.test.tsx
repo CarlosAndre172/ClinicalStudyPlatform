@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { CODIGO_SEM_CONEXAO, ErroApi, MSG_SEM_CONEXAO } from '@/api/erro';
 import { solicitacoesApi, type MinhaSolicitacao } from '@/api/solicitacoes';
 import type { MinhaVisita } from '@/api/visitas';
-import { TEXTO_VISITA_NAO_ENCONTRADA } from '@/app/visitas/[visitaId]';
+import DetalheVisitaScreen, { TEXTO_VISITA_NAO_ENCONTRADA } from '@/app/visitas/[visitaId]';
 import ReagendarScreen from '@/app/visitas/reagendar';
 import { definirParametros, reiniciarNavegacao, roteador } from '@/test/expo-router';
 import { consumirAviso } from '@/utils/avisos';
@@ -19,6 +19,8 @@ const visita: MinhaVisita = {
   estudoTitulo: 'Estudo de pressão arterial',
   visitaNome: 'Retorno 30 dias',
   dataHora: '2026-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-24T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,
@@ -54,10 +56,34 @@ describe('Pedir reagendamento (T126, RQ-03, 04 e 09)', () => {
   it('mostra a visita e o formulário', async () => {
     await abrir();
 
-    expect(screen.getByText('Retorno 30 dias · ter, 24/11 às 09:30')).toBeTruthy();
+    expect(screen.getByText('Retorno 30 dias · 24/11/2026 09:30 – 10:30')).toBeTruthy();
     expect(screen.getByTestId('campo-motivo')).toBeTruthy();
     expect(screen.getByTestId('campo-data-preferida')).toBeTruthy();
     expect(screen.getByTestId('botao-enviar-pedido')).toBeTruthy();
+  });
+
+  it('RF23: mantém o intervalo da visita ao navegar do detalhe para o pedido, mesmo com fusos diferentes', async () => {
+    // Jest usa America/Sao_Paulo (UTC-3); o centro desta fixture está em UTC-4.
+    // Converter para o aparelho mudaria 24/11 23:30 para 25/11 00:30.
+    const visitaNoturna: MinhaVisita = {
+      ...visita,
+      dataHora: '2026-11-24T23:30:00-04:00',
+      dataHoraTermino: '2026-11-25T00:30:00-04:00',
+    };
+    const params = { visitaId: visitaNoturna.id, visita: JSON.stringify(visitaNoturna) };
+    definirParametros(params);
+    const detalhe = await render(<DetalheVisitaScreen />);
+    const intervalo = '24/11/2026 23:30 – 25/11/2026 00:30';
+    expect(screen.getByText(intervalo)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('botao-pedir-reagendamento'));
+    expect(roteador.push).toHaveBeenCalledWith({ pathname: '/visitas/reagendar', params });
+    await detalhe.unmount();
+
+    definirParametros(params);
+    await render(<ReagendarScreen />);
+    expect(screen.getByText(`Retorno 30 dias · ${intervalo}`)).toBeTruthy();
+    expect(screen.getByTestId('campo-motivo')).toBeTruthy();
   });
 
   it('envia só o motivo quando não há data, deixa o aviso e volta ao detalhe', async () => {

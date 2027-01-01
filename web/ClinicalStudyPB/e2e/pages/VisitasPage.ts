@@ -8,11 +8,12 @@ export class VisitasPage {
     this.page = page
   }
 
-  async adicionarVisita(nome: string, diaPrevisto: number, tolerancia = 0) {
+  async adicionarVisita(nome: string, diaPrevisto: number, tolerancia = 0, duracaoMinutos = 60) {
     const formulario = this.page.getByRole('form', { name: 'Nova visita' })
     await formulario.getByLabel(/^Nome da visita/).fill(nome)
     await formulario.getByLabel(/^Dia previsto/).fill(String(diaPrevisto))
     await formulario.getByLabel(/^Tolerância/).fill(String(tolerancia))
+    await formulario.getByLabel(/^Duração/).fill(String(duracaoMinutos))
     await formulario.getByRole('button', { name: 'Adicionar visita' }).click()
     await expect(this.page.getByText(`Dia ${diaPrevisto} · ${nome}`, { exact: true })).toBeVisible()
   }

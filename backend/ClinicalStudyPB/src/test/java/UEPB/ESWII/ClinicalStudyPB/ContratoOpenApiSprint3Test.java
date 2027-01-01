@@ -243,12 +243,13 @@ class ContratoOpenApiSprint3Test {
 
         // RQ-T115-04: os campos exatos, na ordem da convenção
         assertThat(campos.keySet()).containsExactly("id", "participacaoId", "estudoId", "estudoTitulo", "visitaNome",
-                "dataHora", "situacao", "dataHoraRealizada", "motivo", "atividades",
+                "dataHora", "duracaoMinutos", "dataHoraTermino", "situacao", "dataHoraRealizada", "motivo", "atividades",
                 // T125 (RF19): campos novos, só acrescentados ao final
                 "presencaConfirmadaEm", "pedidoPendente", "podeConfirmar", "podePedirReagendamento",
                 "retiradaPendente");
         assertThat((List<String>) visita.get("required")).containsExactly("id", "participacaoId", "estudoId",
-                "estudoTitulo", "visitaNome", "dataHora", "situacao", "atividades", "podeConfirmar",
+                "estudoTitulo", "visitaNome", "dataHora", "duracaoMinutos", "dataHoraTermino", "situacao",
+                "atividades", "podeConfirmar",
                 "podePedirReagendamento", "retiradaPendente");
         assertThat(campos.get("presencaConfirmadaEm")).containsEntry("nullable", true).containsEntry("format",
                 "date-time");
@@ -270,6 +271,21 @@ class ContratoOpenApiSprint3Test {
                 .containsExactly("resumo", "conteudo", "pagina", "tamanho", "totalElementos", "totalPaginas");
         assertThat((List<String>) historico.get("required"))
                 .containsExactly("resumo", "conteudo", "pagina", "tamanho", "totalElementos", "totalPaginas");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest(name = "T181: {0} documenta duração e término com limites e nulabilidade")
+    @ValueSource(strings = {"VisitaAgendadaResponse", "AgendaItemResponse", "VisitaDoParticipanteResponse",
+            "MinhaVisitaResponse", "VisitaDoHistorico"})
+    void schemaDeclaraDuracaoETermino(String nome) throws Exception {
+        Map<String, Object> visita = schema(nome);
+        Map<String, Map<String, Object>> campos = (Map<String, Map<String, Object>>) visita.get("properties");
+        assertThat(campos.get("duracaoMinutos")).containsEntry("type", "integer")
+                .containsEntry("minimum", 1).containsEntry("maximum", 1440);
+        assertThat(campos.get("dataHoraTermino")).containsEntry("type", "string").containsEntry("format", "date-time");
+        boolean admiteNaoAgendada = nome.equals("VisitaDoParticipanteResponse") || nome.equals("VisitaDoHistorico");
+        assertThat(Boolean.TRUE.equals(campos.get("dataHoraTermino").get("nullable"))).isEqualTo(admiteNaoAgendada);
+        assertThat((List<String>) visita.get("required")).contains("duracaoMinutos", "dataHoraTermino");
     }
 
     @SuppressWarnings("unchecked")

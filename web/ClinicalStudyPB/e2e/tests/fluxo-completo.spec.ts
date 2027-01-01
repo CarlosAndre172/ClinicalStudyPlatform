@@ -49,7 +49,8 @@ async function pesquisadorPlaneja({ page, paginaEstudos, paginaEstudo, paginaCri
 
   await test.step('Define uma visita prevista com uma atividade', async () => {
     await paginaEstudo.abrirAba('Visitas')
-    await paginaVisitas.adicionarVisita('Triagem', 0)
+    await paginaVisitas.adicionarVisita('Triagem', 0, 0, 120)
+    await expect(page.getByText('Duração: 2 h', { exact: true })).toBeVisible()
     await paginaVisitas.adicionarAtividade('Triagem', 'Hemograma completo', 'Exame laboratorial')
   })
 

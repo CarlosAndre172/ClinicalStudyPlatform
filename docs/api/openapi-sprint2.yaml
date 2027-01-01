@@ -263,7 +263,7 @@ paths:
           format: uuid
       responses:
         '200':
-          description: Visitas ordenadas pelo dia previsto, com as suas ações.
+          description: Visitas ordenadas pelo dia previsto, com a duração e as suas ações.
           content:
             application/json:
               schema:
@@ -281,7 +281,7 @@ paths:
       - Visitas planejadas
       summary: Cadastrar visita planejada
       operationId: criarVisita
-      description: 'Só com o estudo em planejamento. Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO.
+      description: 'Só com o estudo em planejamento. Duração obrigatória de 1 a 1440 minutos (400 DURACAO_INVALIDA). Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO.
         Perfis: escrita só do PESQUISADOR; leitura de PESQUISADOR e COORDENADOR; ADMINISTRADOR e PARTICIPANTE recebem
         403.'
       parameters:
@@ -306,7 +306,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/VisitaResponse'
         '400':
-          $ref: '#/components/responses/Erro400'
+          $ref: '#/components/responses/Erro400Visita'
         '401':
           $ref: '#/components/responses/Erro401'
         '403':
@@ -321,7 +321,7 @@ paths:
       - Visitas planejadas
       summary: Atualizar visita planejada
       operationId: atualizarVisita
-      description: 'Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO. Perfis: escrita só do PESQUISADOR;
+      description: 'Duração obrigatória de 1 a 1440 minutos (400 DURACAO_INVALIDA). Códigos 409: ESTUDO_FORA_DE_PLANEJAMENTO, VISITA_DIA_DUPLICADO. Perfis: escrita só do PESQUISADOR;
         leitura de PESQUISADOR e COORDENADOR; ADMINISTRADOR e PARTICIPANTE recebem 403.'
       parameters:
       - name: estudoId
@@ -352,7 +352,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/VisitaResponse'
         '400':
-          $ref: '#/components/responses/Erro400'
+          $ref: '#/components/responses/Erro400Visita'
         '401':
           $ref: '#/components/responses/Erro401'
         '403':
@@ -920,6 +920,22 @@ components:
             $ref: '#/components/schemas/Erro'
           example:
             erro: 'descricao: A descrição deve ter entre 5 e 500 caracteres'
+    Erro400Visita:
+      description: Dados inválidos, corpo malformado ou duração inválida (DURACAO_INVALIDA).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          examples:
+            duracaoInvalida:
+              summary: Duração ausente ou fora do intervalo de 1 a 1440 minutos
+              value:
+                status: 400
+                codigoRegra: DURACAO_INVALIDA
+                mensagem: A duração deve ser de 1 a 1440 minutos.
+                errosCampo: []
+                erro: A duração deve ser de 1 a 1440 minutos.
+                codigo: DURACAO_INVALIDA
     Erro401:
       description: Sem token ou token inválido/expirado.
       content:
@@ -1002,7 +1018,7 @@ components:
       properties:
         erro:
           type: string
-          description: 'Mensagem em português. Em erro de validação (400) vem no formato "campo: mensagem".'
+          description: 'Mensagem em português. Para VALIDACAO_CAMPOS, vem no formato "campo: mensagem"; outras regras 400 têm mensagem própria.'
         codigo:
           type: string
           description: Código estável da regra de negócio violada. Presente nos 409 e, desde a unificação, em todo erro.
@@ -1017,7 +1033,7 @@ components:
           description: Mesmo texto de `erro` (nome do formato novo).
         errosCampo:
           type: array
-          description: Lista de erros por campo; preenchida na validação (400) com todos os campos inválidos e vazia nos demais erros.
+          description: Lista de erros por campo; preenchida em VALIDACAO_CAMPOS e vazia nos demais erros.
           items:
             type: object
             properties:
@@ -1025,6 +1041,11 @@ components:
                 type: string
               erro:
                 type: string
+        detalhes:
+          type: object
+          additionalProperties: true
+          description: >-
+            Objeto opcional com informações complementares da regra; omitido quando vazio. Para CONFLITO_DE_HORARIO, contém visitaAgendadaId, visitaNome, estudoTitulo, dataHora e dataHoraTermino somente quando o autor pode ler o estudo da visita conflitante.
       required:
       - erro
       example:
@@ -1264,7 +1285,7 @@ components:
       - categoria
     VisitaRequest:
       type: object
-      description: Visita planejada do protocolo.
+      description: Visita planejada do protocolo (RF06/RF23).
       properties:
         nome:
           type: string
@@ -1278,17 +1299,25 @@ components:
           minimum: 0
           maximum: 30
           description: Margem em dias, antes e depois do dia previsto.
+        duracaoMinutos:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1440
+          description: Duração obrigatória da visita em minutos.
       required:
       - nome
       - diaPrevisto
       - tolerancia
+      - duracaoMinutos
       example:
         nome: Retorno Mensal
         diaPrevisto: 30
         tolerancia: 5
+        duracaoMinutos: 60
     VisitaResponse:
       type: object
-      description: Visita planejada com as suas ações.
+      description: Visita planejada com a duração e as suas ações.
       properties:
         id:
           type: string
@@ -1302,6 +1331,12 @@ components:
           type: integer
         tolerancia:
           type: integer
+        duracaoMinutos:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1440
+          description: Duração prevista da visita em minutos.
         ordem:
           type: integer
           minimum: 1
@@ -1316,6 +1351,7 @@ components:
       - nome
       - diaPrevisto
       - tolerancia
+      - duracaoMinutos
       - ordem
       - acoes
     CandidatoRequest:

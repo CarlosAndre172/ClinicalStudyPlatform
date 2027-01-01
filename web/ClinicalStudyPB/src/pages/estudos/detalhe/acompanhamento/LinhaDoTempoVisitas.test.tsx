@@ -35,7 +35,7 @@ describe('LinhaDoTempoVisitas (T97)', () => {
     ])
     expect(titulos[0]).toHaveTextContent('Dia 0 · sugerida em 20/10/2026')
     expect(titulos[0]).toHaveTextContent('Realizada')
-    expect(titulos[1]).toHaveTextContent('Agendada: 24/11/2026 09:30')
+    expect(titulos[1]).toHaveTextContent('Agendada: 24/11/2026 09:30 – 10:30')
     expect(titulos[2]).toHaveTextContent('Não agendada')
     expect(titulos[3]).toHaveTextContent('Cancelada')
   })
@@ -43,7 +43,7 @@ describe('LinhaDoTempoVisitas (T97)', () => {
   it('mostra a data agendada e a data realizada no cabeçalho quando existem', () => {
     montar()
 
-    expect(botaoDa(/Triagem/)).toHaveTextContent('Agendada: 20/10/2026 09:00')
+    expect(botaoDa(/Triagem/)).toHaveTextContent('Agendada: 20/10/2026 09:00 – 10:00')
     expect(botaoDa(/Triagem/)).toHaveTextContent('Realizada: 20/10/2026 09:10')
     expect(botaoDa(/Retorno 60 dias/)).not.toHaveTextContent('Agendada:')
   })
@@ -58,6 +58,9 @@ describe('LinhaDoTempoVisitas (T97)', () => {
 
     expect(botao).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Data e hora agendadas')).toBeInTheDocument()
+    expect(screen.getByText('20/10/2026 09:00 – 10:00')).toBeInTheDocument()
+    expect(screen.getByText('Duração')).toBeInTheDocument()
+    expect(screen.getByText('1 h')).toBeInTheDocument()
     expect(screen.getByText('Paciente colaborativo')).toBeInTheDocument()
     expect(screen.getByText('Aferir pressão arterial')).toBeInTheDocument()
     expect(screen.getByText('120/80 mmHg')).toBeInTheDocument()

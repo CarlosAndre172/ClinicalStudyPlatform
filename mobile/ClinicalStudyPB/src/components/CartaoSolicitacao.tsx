@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { MinhaSolicitacao } from '@/api/solicitacoes';
 import { formatarDataHora, formatarDataSimples } from '@/utils/datas';
+import { formatarIntervalo } from '@/utils/formatarHorario';
 import {
   descricaoDaSolicitacao,
   rotuloSituacaoSolicitacao,
@@ -17,7 +18,7 @@ type Linha = { rotulo: string; valor: string };
 const DETALHES_POR_TIPO: Record<string, (pedido: MinhaSolicitacao) => (Linha | null)[]> = {
   REAGENDAMENTO: (p) => [
     p.visitaNome ? { rotulo: 'Visita', valor: p.visitaNome } : null,
-    p.dataHoraVisita ? { rotulo: 'Data da visita', valor: formatarDataHora(p.dataHoraVisita) } : null,
+    p.dataHoraVisita ? { rotulo: 'Data da visita', valor: formatarIntervalo(p.dataHoraVisita, null) } : null,
     p.motivo ? { rotulo: 'Motivo', valor: p.motivo } : null,
     p.dataPreferida ? { rotulo: 'Data preferida', valor: formatarDataSimples(p.dataPreferida) } : null,
   ],

@@ -28,6 +28,8 @@ const proxima: MinhaVisita = {
   estudoTitulo: 'Estudo de pressão arterial',
   visitaNome: 'Retorno 30 dias',
   dataHora: '2026-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-24T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,
@@ -43,6 +45,7 @@ const outra: MinhaVisita = {
   id: 'v-2',
   visitaNome: 'Retorno 60 dias',
   dataHora: '2026-12-22T14:00:00-03:00',
+  dataHoraTermino: '2026-12-22T15:00:00-03:00',
   atividades: [],
 };
 
@@ -74,7 +77,7 @@ describe('Aba Visitas: próximas (T117, RQ-T117-01 a 05 e 10)', () => {
 
     await render(<VisitasScreen />);
 
-    expect(await screen.findByText('ter, 24/11 às 09:30')).toBeTruthy();
+    expect(await screen.findByText('24/11/2026 09:30 – 10:30')).toBeTruthy();
     expect(screen.getAllByText('Estudo de pressão arterial')).toHaveLength(2);
     expect(screen.getByText('• Aferir pressão arterial')).toBeTruthy();
     expect(screen.getByText('• Coletar sangue')).toBeTruthy();
@@ -89,7 +92,7 @@ describe('Aba Visitas: próximas (T117, RQ-T117-01 a 05 e 10)', () => {
     await render(<VisitasScreen />);
 
     expect(descricaoDaVisita(proxima)).toBe(
-      'Visita Retorno 30 dias, terça-feira, 24 de novembro às 09:30, estudo Estudo de pressão arterial, agendada',
+      'Visita Retorno 30 dias, terça-feira, 24 de novembro às 09:30 até 10:30, estudo Estudo de pressão arterial, agendada',
     );
     expect(await screen.findByRole('button', { name: descricaoDaVisita(proxima) })).toBeTruthy();
   });
@@ -196,10 +199,26 @@ describe('Detalhe da visita (T117, RQ-T117-06 e 07)', () => {
     await render(<DetalheVisitaScreen />);
 
     expect(screen.getByText('Retorno 30 dias')).toBeTruthy();
-    expect(screen.getByText('ter, 24/11 às 09:30')).toBeTruthy();
+    expect(screen.getByText('24/11/2026 09:30 – 10:30')).toBeTruthy();
+    expect(screen.getByLabelText('Horário agendado: 24/11/2026 09:30 – 10:30')).toBeTruthy();
+    expect(screen.getByLabelText('Duração: 1 h')).toBeTruthy();
     expect(screen.getByText('Estudo de pressão arterial')).toBeTruthy();
     expect(screen.getByText('• Aferir pressão arterial')).toBeTruthy();
     expect(screen.getByText('Agendada')).toBeTruthy();
+  });
+
+  it('RQ-T182-05: detalhe de visita com duração fracionada e término no dia seguinte', async () => {
+    const noturna: MinhaVisita = {
+      ...proxima,
+      dataHora: '2026-12-31T23:30:00-03:00',
+      dataHoraTermino: '2027-01-01T00:45:00-03:00',
+      duracaoMinutos: 75,
+    };
+    mockParametros = { visitaId: noturna.id, visita: JSON.stringify(noturna) };
+    await render(<DetalheVisitaScreen />);
+
+    expect(screen.getByText('31/12/2026 23:30 – 01/01/2027 00:45')).toBeTruthy();
+    expect(screen.getByLabelText('Duração: 1 h 15 min')).toBeTruthy();
   });
 
   // T126: a premissa original (o detalhe nunca tem ações) deixou de valer; os botões agora seguem os booleanos do servidor
@@ -233,15 +252,17 @@ const realizada: MinhaVisita = {
   id: 'h-1',
   visitaNome: 'Triagem',
   dataHora: '2026-10-30T09:00:00-03:00',
+  dataHoraTermino: '2026-10-30T10:00:00-03:00',
   situacao: 'REALIZADA',
   dataHoraRealizada: '2026-10-30T09:10:00-03:00',
 };
-const ausente: MinhaVisita = { ...proxima, id: 'h-2', visitaNome: 'Retorno 15 dias', dataHora: '2026-10-20T10:00:00-03:00', situacao: 'AUSENTE' };
+const ausente: MinhaVisita = { ...proxima, id: 'h-2', visitaNome: 'Retorno 15 dias', dataHora: '2026-10-20T10:00:00-03:00', dataHoraTermino: '2026-10-20T11:00:00-03:00', situacao: 'AUSENTE' };
 const cancelada: MinhaVisita = {
   ...proxima,
   id: 'h-3',
   visitaNome: 'Retorno 45 dias',
   dataHora: '2026-10-10T10:00:00-03:00',
+  dataHoraTermino: '2026-10-10T11:00:00-03:00',
   situacao: 'CANCELADA',
   motivo: 'retirada do estudo',
 };
@@ -274,7 +295,7 @@ describe('Aba Visitas: histórico de comparecimento (T118, RQ-T118-01 a 06 e 10)
     expect(screen.getByText('Realizada')).toBeTruthy();
     expect(screen.getByText('Ausente')).toBeTruthy();
     expect(screen.getByText('Cancelada')).toBeTruthy();
-    expect(screen.getByText('sex, 30/10 às 09:00')).toBeTruthy();
+    expect(screen.getByText('30/10/2026 09:00 – 10:00')).toBeTruthy();
     expect(screen.getAllByText('Estudo de pressão arterial')).toHaveLength(3);
     const nomes = screen.getAllByText(/^(Triagem|Retorno )/).map((no) => no.props.children);
     expect(nomes).toEqual(['Triagem', 'Retorno 15 dias', 'Retorno 45 dias']);
@@ -380,7 +401,7 @@ describe('Aba Visitas: histórico de comparecimento (T118, RQ-T118-01 a 06 e 10)
 
     expect(
       await screen.findByRole('button', {
-        name: 'Visita Retorno 45 dias, sábado, 10 de outubro às 10:00, estudo Estudo de pressão arterial, cancelada, motivo: retirada do estudo',
+        name: 'Visita Retorno 45 dias, sábado, 10 de outubro às 10:00 até 11:00, estudo Estudo de pressão arterial, cancelada, motivo: retirada do estudo',
       }),
     ).toBeTruthy();
   });

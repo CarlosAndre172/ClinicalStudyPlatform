@@ -37,6 +37,7 @@ class HistoricoParticipanteDtoTest {
         return new VisitaDoHistorico(UUID.randomUUID(), "Visita " + ordem, ordem, ordem * 30, 3,
                 LocalDate.of(2026, 10, 20).plusDays(ordem * 30L), situacao, agendada ? UUID.randomUUID() : null,
                 agendada ? OffsetDateTime.of(2026, 10, 20, 9, 0, 0, 0, ZoneOffset.ofHours(-3)) : null,
+                60, agendada ? OffsetDateTime.of(2026, 10, 20, 10, 0, 0, 0, ZoneOffset.ofHours(-3)) : null,
                 null, null, null, List.of(),
                 agendada ? OffsetDateTime.of(2026, 10, 19, 15, 0, 0, 0, ZoneOffset.ofHours(-3)) : null,
                 agendada ? List.of(new SolicitacaoDoHistorico(UUID.randomUUID(), TipoSolicitacao.REAGENDAMENTO,
@@ -118,6 +119,10 @@ class HistoricoParticipanteDtoTest {
         assertThat(no.at("/participante/retirada/motivo").asText()).isEqualTo("Mudança de cidade");
         assertThat(no.at("/participante/retirada/solicitante").asText()).isEqualTo("PARTICIPANTE");
         assertThat(no.at("/visitas/0/dataHoraAgendada").asText()).isEqualTo("2026-10-20T09:00:00-03:00");
+        assertThat(no.at("/visitas/0/duracaoMinutos").asInt()).isEqualTo(60);
+        assertThat(no.at("/visitas/0/dataHoraTermino").asText()).isEqualTo("2026-10-20T10:00:00-03:00");
+        assertThat(no.at("/visitas/1/duracaoMinutos").asInt()).isEqualTo(60);
+        assertThat(no.at("/visitas/1/dataHoraTermino").isNull()).isTrue();
         assertThat(no.at("/visitas/0/presencaConfirmadaEm").asText()).isEqualTo("2026-10-19T15:00:00-03:00");
         assertThat(no.at("/visitas/0/solicitacoes/0/tipo").asText()).isEqualTo("REAGENDAMENTO");
         assertThat(no.at("/visitas/0/situacao").asText()).isEqualTo("AGENDADA");

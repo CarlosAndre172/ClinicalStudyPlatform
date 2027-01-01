@@ -12,10 +12,18 @@ import { Campo } from '../../../../components/ui/Campo'
 import { Confirmacao } from '../../../../components/ui/Confirmacao'
 import { useUsuarioLogado } from '../../../../contexts/sessao'
 import { useCarregamento } from '../../../../hooks/useCarregamento'
+import {
+  DURACAO_MAXIMA,
+  DURACAO_MINIMA,
+  DURACAO_PADRAO,
+  MENSAGEM_DURACAO_INVALIDA,
+  duracaoValida,
+  formatarDuracaoVisita,
+} from '../../../../utils/duracaoVisita'
 import { useEstudoDetalhe } from '../contexto'
 import '../recrutamento.css'
 
-type CamposVisita = { nome: string; diaPrevisto: string; tolerancia: string }
+type CamposVisita = { nome: string; diaPrevisto: string; tolerancia: string; duracaoMinutos: string }
 type ErrosVisita = Partial<Record<keyof CamposVisita, string>>
 type CamposAcao = { nome: string; descricao: string; categoria: CategoriaAcao | '' }
 type ErrosAcao = Partial<Record<keyof CamposAcao, string>>
@@ -35,6 +43,7 @@ function validarVisita(campos: CamposVisita): ErrosVisita {
   const tolerancia = inteiro(campos.tolerancia)
   if (Number.isNaN(tolerancia)) erros.tolerancia = 'A tolerância é obrigatória'
   else if (!Number.isInteger(tolerancia) || tolerancia < 0 || tolerancia > 30) erros.tolerancia = 'A tolerância deve ficar entre 0 e 30 dias'
+  if (!duracaoValida(inteiro(campos.duracaoMinutos))) erros.duracaoMinutos = MENSAGEM_DURACAO_INVALIDA
   return erros
 }
 
@@ -85,6 +94,18 @@ function FormularioVisita({ inicial, edicao, enviando, erroGeral, errosServidor,
         </Campo>
         <Campo rotulo="Tolerância (dias, de 0 a 30)" erro={erros.tolerancia}>
           <input inputMode="numeric" value={campos.tolerancia} onChange={(e) => alterar('tolerancia', e.target.value)} />
+        </Campo>
+        <Campo rotulo="Duração (minutos)" erro={erros.duracaoMinutos}>
+          <input
+            type="number"
+            min={DURACAO_MINIMA}
+            max={DURACAO_MAXIMA}
+            step={1}
+            required
+            aria-invalid={Boolean(erros.duracaoMinutos)}
+            value={campos.duracaoMinutos}
+            onChange={(e) => alterar('duracaoMinutos', e.target.value)}
+          />
         </Campo>
       </div>
       {erroGeral && (
@@ -233,6 +254,7 @@ function CartaoVisita({ visita, editavel, aoMudar, aoEditar, aoExcluir }: Cartao
           Dia {visita.diaPrevisto} · {visita.nome}
         </span>
         <span className="etiqueta">± {visita.tolerancia} dias</span>
+        <span className="etiqueta">Duração: {formatarDuracaoVisita(visita.duracaoMinutos)}</span>
         <span className="etiqueta">
           {visita.acoes.length} {visita.acoes.length === 1 ? 'atividade' : 'atividades'}
         </span>
@@ -298,7 +320,7 @@ function CartaoVisita({ visita, editavel, aoMudar, aoEditar, aoExcluir }: Cartao
   )
 }
 
-// RF06 (T49): visitas planejadas ordenadas pelo dia previsto, cada uma com suas atividades. Editável
+// RF06/RF23: visitas planejadas ordenadas pelo dia previsto, com duração e atividades. Editável
 // pelo pesquisador enquanto o estudo está em planejamento; fora disso, e para o coordenador, só leitura.
 export function AbaVisitas() {
   const { estudo } = useEstudoDetalhe()
@@ -314,12 +336,23 @@ export function AbaVisitas() {
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [errosServidor, setErrosServidor] = useState<ErrosVisita>({})
 
+  function selecionarVisita(visita: VisitaResponse | null) {
+    setEditando(visita)
+    setErrosServidor({})
+    setErroGeral(null)
+  }
+
   async function salvar(campos: CamposVisita) {
     setEnviando(true)
     setErroGeral(null)
     setErrosServidor({})
     try {
-      const dados = { nome: campos.nome.trim(), diaPrevisto: Number(campos.diaPrevisto), tolerancia: Number(campos.tolerancia) }
+      const dados = {
+        nome: campos.nome.trim(),
+        diaPrevisto: Number(campos.diaPrevisto),
+        tolerancia: Number(campos.tolerancia),
+        duracaoMinutos: Number(campos.duracaoMinutos),
+      }
       if (editando) {
         await visitasApi.atualizar(estudo.id, editando.id, dados)
         setEditando(null)
@@ -329,8 +362,13 @@ export function AbaVisitas() {
       recarregar()
     } catch (falha) {
       const convertido = converterErro(falha)
-      setErrosServidor(convertido.campos as ErrosVisita)
-      setErroGeral(Object.keys(convertido.campos).length > 0 ? null : convertido.mensagem)
+      if (convertido.codigo === 'DURACAO_INVALIDA') {
+        setErrosServidor({ ...convertido.campos, duracaoMinutos: MENSAGEM_DURACAO_INVALIDA })
+        setErroGeral(null)
+      } else {
+        setErrosServidor(convertido.campos as ErrosVisita)
+        setErroGeral(Object.keys(convertido.campos).length > 0 ? null : convertido.mensagem)
+      }
     } finally {
       setEnviando(false)
     }
@@ -385,7 +423,7 @@ export function AbaVisitas() {
               visita={visita}
               editavel={editavel}
               aoMudar={recarregar}
-              aoEditar={setEditando}
+              aoEditar={selecionarVisita}
               aoExcluir={setExcluindo}
             />
           ))}
@@ -399,15 +437,20 @@ export function AbaVisitas() {
             key={editando?.id ?? 'nova'}
             inicial={
               editando
-                ? { nome: editando.nome, diaPrevisto: String(editando.diaPrevisto), tolerancia: String(editando.tolerancia) }
-                : { nome: '', diaPrevisto: '', tolerancia: '0' }
+                ? {
+                    nome: editando.nome,
+                    diaPrevisto: String(editando.diaPrevisto),
+                    tolerancia: String(editando.tolerancia),
+                    duracaoMinutos: String(editando.duracaoMinutos),
+                  }
+                : { nome: '', diaPrevisto: '', tolerancia: '0', duracaoMinutos: String(DURACAO_PADRAO) }
             }
             edicao={editando !== null}
             enviando={enviando}
             erroGeral={erroGeral}
             errosServidor={errosServidor}
             onEnviar={salvar}
-            onCancelar={editando ? () => setEditando(null) : undefined}
+            onCancelar={editando ? () => selecionarVisita(null) : undefined}
           />
         </section>
       )}

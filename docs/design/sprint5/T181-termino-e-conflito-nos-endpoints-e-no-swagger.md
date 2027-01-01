@@ -3,7 +3,7 @@
 > **Sprint 5** · PBI-34 · RF23 Duração das visitas e conflito de horários  
 > **Responsável:** I3 · **Estimativa:** 3h · **Prazo:** Qua 30/12  
 > **Depende de:** T180  
-> **Situação:** ⬜ A implementar
+> **Situação:** Implementada e validada localmente; revisão da PR e integração pendentes.
 
 > Antes de começar, leia as [convenções e o contrato compartilhado da Sprint 5](00-convencoes-e-contrato-compartilhado.md): ajustes ao planejamento, endpoints, DTOs, códigos de erro, tabelas e dados de demonstração valem para esta task. A origem dos requisitos está na [seção 9](#9-origem-dos-requisitos-especificação-e-planejamento).
 
@@ -55,13 +55,13 @@ Ajustes 11 e 23; seção 4.2 das convenções (campos novos) e seção 5 (`CONFL
 
 ## 6. Testes
 
-`AgendamentoConflitoEndpointTest`: 409 com `codigoRegra`, `mensagem` e `detalhes` corretos em agendar, reagendar e atender. Testes de DTO: término = início + duração, inclusive na virada do dia e do horário de verão. Teste de contrato e Swagger. Regressão dos testes de endpoint que comparam o corpo inteiro.
+`AgendamentoConflitoEndpointTest`: 409 com `codigoRegra`, `mensagem` e `detalhes` corretos em agendar, reagendar e atender. Testes de DTO: término = início + duração, inclusive na virada do dia e do horário de verão. Teste de contrato e Swagger. Regressão dos testes de endpoint que comparam o corpo inteiro. Resultados, evidências e reprodução em [testes-t181.md](../../testes/testes-t181.md).
 
 ## 7. Critérios de aceite
 
-- [ ] Agenda, histórico e visitas do participante trazem duração e término.
-- [ ] O código `CONFLITO_DE_HORARIO` e o objeto `detalhes` estão no YAML e no Swagger.
-- [ ] Os tipos gerados da web e do app estão atualizados.
+- [x] Agenda, histórico e visitas do participante trazem duração e término.
+- [x] O código `CONFLITO_DE_HORARIO` e o objeto `detalhes` estão no YAML e no Swagger.
+- [x] Os tipos gerados da web e do app estão atualizados.
 
 ## 8. Cuidados e fora de escopo
 

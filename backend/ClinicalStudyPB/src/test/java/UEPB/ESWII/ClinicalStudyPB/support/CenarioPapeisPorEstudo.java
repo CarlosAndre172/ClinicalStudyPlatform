@@ -131,7 +131,7 @@ public final class CenarioPapeisPorEstudo {
                 + "\"responsavelId\":\"" + CenarioRecrutamento.PESQUISADOR_ID + "\",\"limiteParticipantes\":6,"
                 + "\"status\":\"EXECUCAO\"}";
         String criterio = "{\"tipo\":\"EXCLUSAO\",\"titulo\":\"Criterio T176\",\"descricao\":\"Descricao ficticia\"}";
-        String visita = "{\"nome\":\"Visita T176\",\"diaPrevisto\":400,\"tolerancia\":2}";
+        String visita = "{\"nome\":\"Visita T176\",\"diaPrevisto\":400,\"tolerancia\":2,\"duracaoMinutos\":60}";
         String acao = "{\"nome\":\"Acao T176\",\"categoria\":\"OUTROS\"}";
         String candidato = "{\"nomeFicticio\":\"Pessoa T176 (Ficticia)\",\"dataNascimento\":\"1990-01-01\"}";
         List<Caso> c = new ArrayList<>();

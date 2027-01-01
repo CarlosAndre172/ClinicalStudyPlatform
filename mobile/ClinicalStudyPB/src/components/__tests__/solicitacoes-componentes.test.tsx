@@ -17,6 +17,8 @@ const visita: MinhaVisita = {
   estudoTitulo: 'Estudo de pressão arterial',
   visitaNome: 'Retorno 30 dias',
   dataHora: '2026-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-24T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,
@@ -242,11 +244,25 @@ describe('CartaoSolicitacao (T126, RQ-07)', () => {
     expect(screen.getByText('Pendente')).toBeTruthy();
     expect(screen.getByText('Estudo de pressão arterial')).toBeTruthy();
     expect(screen.getByText('Retorno 30 dias')).toBeTruthy();
-    expect(screen.getByText('ter, 24/11 às 09:30')).toBeTruthy();
+    expect(screen.getByText('24/11/2026 09:30')).toBeTruthy();
     expect(screen.getByText('Tenho um compromisso')).toBeTruthy();
     expect(screen.getByText('26/11/2026')).toBeTruthy();
     expect(screen.getByText('Aguardando resposta do coordenador.')).toBeTruthy();
     expect(screen.queryByTestId('resposta-coordenador')).toBeNull();
+  });
+
+  it('RF23: a data da visita no pedido mantém o fuso do centro, sem inventar término', async () => {
+    // O fuso do teste é UTC-3; a visita está no centro UTC-4 e começa antes da meia-noite.
+    await render(<CartaoSolicitacao pedido={{
+      ...base,
+      dataHoraVisita: '2026-11-24T23:30:00-04:00',
+      criadoEm: '2026-11-20T10:00:00-04:00',
+    }} />);
+
+    expect(screen.getByText('24/11/2026 23:30')).toBeTruthy();
+    expect(screen.queryByText('qua, 25/11 às 00:30')).toBeNull();
+    // O timestamp de criação do pedido continua no formato e no fuso anteriores (não é o horário da visita).
+    expect(screen.getByText('sex, 20/11 às 11:00')).toBeTruthy();
   });
 
   it.each([

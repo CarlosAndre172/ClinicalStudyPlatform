@@ -47,6 +47,14 @@ public interface VisitaAgendadaRepository extends JpaRepository<VisitaAgendada, 
     Optional<IdentificadoresDaVisita> identificadoresDaVisitaDaConta(
             @Param("visitaAgendadaId") UUID visitaAgendadaId, @Param("usuarioId") UUID usuarioId);
 
+    /** RF23: projeta os ids antes de bloquear a conta, a participação e a visita. */
+    @Query("""
+            select va.participacao.id as participacaoId, va.id as visitaAgendadaId
+            from VisitaAgendada va
+            where va.id = :id
+            """)
+    Optional<IdentificadoresDaVisita> identificadores(@Param("id") UUID id);
+
     boolean existsByParticipacaoIdAndVisitaPlanejadaId(UUID participacaoId, UUID visitaPlanejadaId);
 
     Optional<VisitaAgendada> findByParticipacaoIdAndVisitaPlanejadaId(UUID participacaoId, UUID visitaPlanejadaId);
@@ -59,6 +67,33 @@ public interface VisitaAgendadaRepository extends JpaRepository<VisitaAgendada, 
             "criadoPor", "alteradoPor"})
     @Query("select va from VisitaAgendada va where va.id = :id")
     Optional<VisitaAgendada> buscarParaReagendar(@Param("id") UUID id);
+
+    /**
+     * RF23 (T180): visitas não canceladas da mesma pessoa que podem sobrepor o intervalo desejado.
+     * Com conta vinculada, inclui todas as participações dessa conta; sem conta, só a participação informada.
+     * O limite inferior considera a duração máxima e o superior é exclusivo. O domínio compara os intervalos
+     * completos para identificar o conflito real. A ordenação torna a escolha do primeiro conflito estável.
+     */
+    @Query("""
+            select va from VisitaAgendada va
+            join fetch va.visitaPlanejada
+            join fetch va.participacao p
+            join fetch p.estudo
+            join p.candidato c
+            left join c.usuario conta
+            where (p.id = :participacaoId or conta.id in (
+                select contaOrigem.id from Participacao origem
+                join origem.candidato candidatoOrigem
+                join candidatoOrigem.usuario contaOrigem
+                where origem.id = :participacaoId
+            ))
+              and va.situacao <> UEPB.ESWII.ClinicalStudyPB.domain.enums.SituacaoVisita.CANCELADA
+              and va.dataHoraAgendada >= :de
+              and va.dataHoraAgendada < :ate
+            order by va.dataHoraAgendada asc, va.id asc
+            """)
+    List<VisitaAgendada> daPessoaNoPeriodo(@Param("participacaoId") UUID participacaoId,
+            @Param("de") LocalDateTime de, @Param("ate") LocalDateTime ate);
 
     long countByParticipacaoId(UUID participacaoId);
 

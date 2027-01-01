@@ -78,6 +78,8 @@ export type MinhaVisitaMock = {
   estudoTitulo: string;
   visitaNome: string;
   dataHora: string;
+  duracaoMinutos: number;
+  dataHoraTermino: string;
   situacao: 'AGENDADA' | 'REALIZADA' | 'AUSENTE' | 'CANCELADA';
   dataHoraRealizada: string | null;
   motivo: string | null;
@@ -131,10 +133,17 @@ export const estudosMock: MeuEstudoDetalheMock[] = [
 const ESTUDO_PRINCIPAL = estudosMock[0];
 
 function visita(parcial: Partial<MinhaVisitaMock> & Pick<MinhaVisitaMock, 'id' | 'visitaNome' | 'dataHora'>): MinhaVisitaMock {
+  const duracaoMinutos = parcial.duracaoMinutos ?? 60;
+  // Simula o formato da API: o término deve manter o mesmo fuso do início.
+  const fuso = parcial.dataHora.endsWith('Z') ? 'Z' : parcial.dataHora.slice(-6);
+  const inicioLocal = parcial.dataHora.slice(0, -fuso.length);
+  const terminoLocal = new Date(Date.parse(`${inicioLocal}Z`) + duracaoMinutos * 60_000);
   return {
     participacaoId: ESTUDO_PRINCIPAL.participacaoId,
     estudoId: ESTUDO_PRINCIPAL.estudoId,
     estudoTitulo: ESTUDO_PRINCIPAL.titulo,
+    duracaoMinutos,
+    dataHoraTermino: terminoLocal.toISOString().replace('Z', fuso),
     situacao: 'AGENDADA',
     dataHoraRealizada: null,
     motivo: null,

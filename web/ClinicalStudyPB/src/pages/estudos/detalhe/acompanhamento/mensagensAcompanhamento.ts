@@ -1,5 +1,6 @@
-import { converterErro } from '../../../../api/erros'
+import { converterErro, type ErroContrato } from '../../../../api/erros'
 import { formatarJanela } from '../../../../utils/datas'
+import { formatarIntervalo } from '../../../../utils/formatarHorario'
 
 // Mensagens claras para cada regra que pode bloquear uma operação do acompanhamento (códigos do backend, seção 4
 // das convenções da Sprint 3). Cada task acrescenta os códigos da sua fatia: o agendamento (T77) e o desfecho da
@@ -35,6 +36,26 @@ export function mensagemDeAgendamento(
   return (codigo && MENSAGENS_AGENDAMENTO[codigo]) || mensagemDoServidor
 }
 
+const CONFLITO_GENERICO = 'O horário pretendido conflita com outra visita do participante. Escolha outro horário.'
+
+/** RF23: usa somente os detalhes autorizados pela API. Sem detalhes completos, exibe a mensagem genérica. */
+export function mensagemDeConflitoHorario(erro: ErroContrato): string | null {
+  if (erro.status !== 409 || erro.codigo !== 'CONFLITO_DE_HORARIO') return null
+
+  const { visitaNome, estudoTitulo, dataHora, dataHoraTermino } = erro.detalhes ?? {}
+  const dataHoraIso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+  if (
+    typeof visitaNome !== 'string' || !visitaNome.trim() ||
+    typeof estudoTitulo !== 'string' || !estudoTitulo.trim() ||
+    typeof dataHora !== 'string' || !dataHoraIso.test(dataHora) ||
+    typeof dataHoraTermino !== 'string' || !dataHoraIso.test(dataHoraTermino)
+  ) {
+    return CONFLITO_GENERICO
+  }
+
+  return `Conflito com «${visitaNome}» do estudo «${estudoTitulo}» (${formatarIntervalo(dataHora, dataHoraTermino, true)}). Escolha outro horário.`
+}
+
 /**
  * Converte a falha da API em mensagens para o formulário de data e hora: o que pertence à data (fora da janela, no
  * passado, erro por campo) aparece junto do campo; o restante vai para o alerta do formulário.
@@ -42,8 +63,11 @@ export function mensagemDeAgendamento(
 export function interpretarErroDeAgendamento(
   falha: unknown,
   janela?: JanelaDaVisita,
-): { geral: string | null; data: string | null } {
+): { geral: string | null; data: string | null; conflito?: string } {
   const convertido = converterErro(falha)
+  const conflito = mensagemDeConflitoHorario(convertido)
+  if (conflito) return { geral: null, data: null, conflito }
+
   const mensagem = mensagemDeAgendamento(convertido.codigo, convertido.mensagem, janela)
   if (convertido.codigo === 'DATA_FORA_DA_JANELA' || convertido.codigo === 'DATA_NO_PASSADO') {
     return { geral: null, data: mensagem }

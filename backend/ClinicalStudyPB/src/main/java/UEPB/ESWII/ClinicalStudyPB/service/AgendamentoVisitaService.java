@@ -23,12 +23,15 @@ public class AgendamentoVisitaService {
 
     private final VisitaAgendadaRepository visitaRepository;
     private final Clock clock;
+    private final ConflitoDeHorarioService conflitos;
     private static final java.time.format.DateTimeFormatter FORMATADOR_DATA =
             java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    public AgendamentoVisitaService(VisitaAgendadaRepository visitaRepository, Clock clock) {
+    public AgendamentoVisitaService(VisitaAgendadaRepository visitaRepository, Clock clock,
+            ConflitoDeHorarioService conflitos) {
         this.visitaRepository = Objects.requireNonNull(visitaRepository);
         this.clock = Objects.requireNonNull(clock);
+        this.conflitos = Objects.requireNonNull(conflitos);
     }
 
     public VisitaAgendada agendarVisita(Participacao participacao, VisitaPlanejada visitaPlanejada,
@@ -41,10 +44,13 @@ public class AgendamentoVisitaService {
                     "Já existe um agendamento para esta visita prevista.");
         }
 
+        conflitos.verificar(participacao.getId(), dataAgendada, visitaPlanejada.getDuracaoMinutos(), null);
+
         LocalDateTime agora = LocalDateTime.now(clock);
         VisitaAgendada visita = new VisitaAgendada();
         visita.setParticipacao(participacao);
         visita.setVisitaPlanejada(visitaPlanejada);
+        visita.setDuracaoMinutos(visitaPlanejada.getDuracaoMinutos());
         visita.setDataHoraAgendada(dataAgendada);
         visita.setSituacao(SituacaoVisita.AGENDADA);
         visita.setCriadoPor(usuario);
@@ -69,6 +75,10 @@ public class AgendamentoVisitaService {
         validarRegrasDeAgendamento(visitaAgendada.getParticipacao(),
                 visitaAgendada.getVisitaPlanejada(), novaData);
 
+        conflitos.verificar(visitaAgendada.getParticipacao().getId(), novaData,
+                visitaAgendada.getDuracaoMinutos(), visitaAgendada.getId());
+
+        // RF23: o reagendamento altera o horário, mas mantém a duração registrada no agendamento.
         visitaAgendada.setDataHoraAgendada(novaData);
         // Ajuste 5 (T130, RQ-T130-04): uma confirmação de presença vale para uma data; qualquer reagendamento a limpa.
         visitaAgendada.limparConfirmacao();

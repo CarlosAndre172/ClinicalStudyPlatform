@@ -14,6 +14,8 @@ const base: MinhaVisita = {
   estudoTitulo: 'Estudo de pressão arterial',
   visitaNome: 'Retorno 30 dias',
   dataHora: '2026-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-24T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,
@@ -29,7 +31,7 @@ describe('CartaoVisita (T120, RQ-T120-13)', () => {
   it('mostra data em português, visita, estudo, atividades e o selo de texto da situação', async () => {
     await render(<CartaoVisita visita={base} aoAbrir={() => {}} />);
 
-    expect(screen.getByText('ter, 24/11 às 09:30')).toBeTruthy();
+    expect(screen.getByText('24/11/2026 09:30 – 10:30')).toBeTruthy();
     expect(screen.getByText('Retorno 30 dias')).toBeTruthy();
     expect(screen.getByText('Estudo de pressão arterial')).toBeTruthy();
     expect(screen.getByText('• Aferir pressão arterial')).toBeTruthy();
@@ -41,11 +43,25 @@ describe('CartaoVisita (T120, RQ-T120-13)', () => {
     await render(<CartaoVisita visita={base} aoAbrir={aoAbrir} />);
 
     const cartao = screen.getByRole('button', {
-      name: 'Visita Retorno 30 dias, terça-feira, 24 de novembro às 09:30, estudo Estudo de pressão arterial, agendada',
+      name: 'Visita Retorno 30 dias, terça-feira, 24 de novembro às 09:30 até 10:30, estudo Estudo de pressão arterial, agendada',
     });
     await fireEvent.press(cartao);
 
     expect(aoAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  it('RQ-T182-05: o cartão noturno mostra as duas datas e descreve o intervalo ao leitor de tela', async () => {
+    const noturna: MinhaVisita = {
+      ...base,
+      dataHora: '2026-12-31T23:30:00-03:00',
+      dataHoraTermino: '2027-01-01T00:30:00-03:00',
+    };
+    await render(<CartaoVisita visita={noturna} aoAbrir={() => {}} />);
+
+    expect(screen.getByText('31/12/2026 23:30 – 01/01/2027 00:30')).toBeTruthy();
+    expect(screen.getByRole('button', {
+      name: /quinta-feira, 31 de dezembro às 23:30 até sexta-feira, 1 de janeiro às 00:30/,
+    })).toBeTruthy();
   });
 
   it('a cancelada mostra o motivo e a realizada, a data e hora reais', async () => {
@@ -91,7 +107,7 @@ describe('Selo e rótulos da situação da visita (T120, RQ-T120-13)', () => {
 
   it('o rótulo de acessibilidade inclui a data por extenso, o estudo e a situação', () => {
     expect(descricaoDaVisita({ ...base, situacao: 'AUSENTE' })).toBe(
-      'Visita Retorno 30 dias, terça-feira, 24 de novembro às 09:30, estudo Estudo de pressão arterial, ausente',
+      'Visita Retorno 30 dias, terça-feira, 24 de novembro às 09:30 até 10:30, estudo Estudo de pressão arterial, ausente',
     );
   });
 });

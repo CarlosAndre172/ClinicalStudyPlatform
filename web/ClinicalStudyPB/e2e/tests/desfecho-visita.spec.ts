@@ -36,8 +36,9 @@ async function prepararCenario(): Promise<CenarioDesfecho> {
     for (const { nome, visitaPlanejadaId } of visitasPlanejadas) {
       const visita = visitasDoParticipante.find((item) => item.visitaPlanejadaId === visitaPlanejadaId)
       expect(visita, `visita prevista ${nome} deve aparecer na agenda do participante`).toBeDefined()
+      // A triagem ocupa 00:00–01:00; o retorno ausente começa no término.
       const dataHora = nome === 'Retorno ausente'
-        ? `${hojeNoFusoDoCentro()}T00:00`
+        ? `${hojeNoFusoDoCentro()}T01:00`
         : `${visita!.dataSugerida}T00:00`
 
       const id = await coordenador.agendar(

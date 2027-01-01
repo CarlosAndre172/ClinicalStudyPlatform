@@ -18,6 +18,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoRequest;
 import UEPB.ESWII.ClinicalStudyPB.controller.dto.AcaoResponse;
@@ -34,11 +36,12 @@ import UEPB.ESWII.ClinicalStudyPB.repository.VisitaPlanejadaRepository;
 import UEPB.ESWII.ClinicalStudyPB.service.ConflitoRegraException;
 import UEPB.ESWII.ClinicalStudyPB.service.EstudoAcesso;
 import UEPB.ESWII.ClinicalStudyPB.service.RecursoNaoEncontradoException;
+import UEPB.ESWII.ClinicalStudyPB.service.ValidacaoRegraException;
 import UEPB.ESWII.ClinicalStudyPB.service.VisitaService;
 
 /**
  * T50 (RF06): regras do serviço de visitas previstas e de suas ações, com repositórios simulados. Os limites
- * dos campos são do DTO e estão em {@code VisitaRequestValidacaoTest}.
+ * dos demais campos são do DTO; a duração do RF23 usa a regra do domínio.
  */
 class VisitaServiceTest {
 
@@ -90,7 +93,7 @@ class VisitaServiceTest {
     }
 
     private static VisitaRequest pedido(String nome, int dia) {
-        return new VisitaRequest(nome, dia, 0);
+        return new VisitaRequest(nome, dia, 0, 60);
     }
 
     /** Visita já "gravada" no banco simulado, com o id e a ordem informados. */
@@ -119,6 +122,7 @@ class VisitaServiceTest {
 
         assertThat(criada.nome()).isEqualTo("Triagem");
         assertThat(criada.diaPrevisto()).isZero();
+        assertThat(criada.duracaoMinutos()).isEqualTo(60);
         assertThat(criada.ordem()).isEqualTo(1);
         assertThat(criada.acoes()).isEmpty();
     }
@@ -209,6 +213,55 @@ class VisitaServiceTest {
 
         assertThat(listada.acoes()).extracting(AcaoResponse::nome).containsExactly("Hemograma");
         assertThat(visita.getAcoes()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("RF23: a resposta carrega a duração armazenada na visita prevista")
+    void respostaIncluiDuracaoRegistrada() {
+        VisitaPlanejada visita = existente("Triagem", 0);
+        visita.setDuracaoMinutos(90);
+
+        VisitaResponse listada = service.listar(estudo.getId()).get(0);
+
+        assertThat(listada.duracaoMinutos()).isEqualTo(90);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 60, 1440})
+    @DisplayName("RF23: cria e atualiza a visita com a duração informada")
+    void gravaDuracao(int duracao) {
+        VisitaResponse criada = service.criar(estudo.getId(), new VisitaRequest("Nova", 5, 0, duracao));
+        assertThat(criada.duracaoMinutos()).isEqualTo(duracao);
+        assertThat(banco.get(0).getDuracaoMinutos()).isEqualTo(duracao);
+
+        VisitaPlanejada visita = existente("Retorno", 10);
+        VisitaResponse editada = service.atualizar(estudo.getId(), visita.getId(),
+                new VisitaRequest("Retorno", 10, 0, duracao));
+
+        assertThat(editada.duracaoMinutos()).isEqualTo(duracao);
+        assertThat(visita.getDuracaoMinutos()).isEqualTo(duracao);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(ints = {-1, 0, 1441})
+    @DisplayName("RF23: duração inválida não cria nem altera visitas")
+    void rejeitaDuracaoInvalida(Integer duracao) {
+        VisitaPlanejada original = existente("Triagem", 0);
+        VisitaRequest dados = new VisitaRequest("Outra", 5, 2, duracao);
+
+        assertThatThrownBy(() -> service.criar(estudo.getId(), dados))
+                .isInstanceOfSatisfying(ValidacaoRegraException.class,
+                        erro -> assertThat(erro.getCodigo()).isEqualTo("DURACAO_INVALIDA"));
+        assertThatThrownBy(() -> service.atualizar(estudo.getId(), original.getId(), dados))
+                .isInstanceOfSatisfying(ValidacaoRegraException.class,
+                        erro -> assertThat(erro.getCodigo()).isEqualTo("DURACAO_INVALIDA"));
+        verify(visitaRepository, never()).saveAndFlush(any(VisitaPlanejada.class));
+        assertThat(banco).containsExactly(original);
+        assertThat(original.getNome()).isEqualTo("Triagem");
+        assertThat(original.getDiaPrevisto()).isZero();
+        assertThat(original.getTolerancia()).isZero();
+        assertThat(original.getDuracaoMinutos()).isEqualTo(60);
     }
 
     // ---------- estado bloqueado

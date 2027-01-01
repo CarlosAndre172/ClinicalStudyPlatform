@@ -22,6 +22,21 @@ describe('converterErro', () => {
     expect(erro).toEqual({ status: 409, codigo: 'VAGAS_ESGOTADAS', mensagem: 'Não há vagas disponíveis', campos: {} })
   })
 
+  it('preserva detalhes estruturados do conflito, inclusive usando codigoRegra do formato novo', () => {
+    const detalhes = { visitaNome: 'Retorno A', estudoTitulo: 'Estudo X' }
+    expect(converterErro(erroDaApi(409, {
+      codigoRegra: 'CONFLITO_DE_HORARIO',
+      mensagem: 'Conflito',
+      detalhes,
+    }))).toEqual({
+      status: 409, codigo: 'CONFLITO_DE_HORARIO', mensagem: 'Conflito', campos: {}, detalhes,
+    })
+  })
+
+  it.each([null, 'texto', []])('ignora detalhes que não são um objeto: %j', (detalhes) => {
+    expect(converterErro(erroDaApi(409, { erro: 'Conflito', detalhes })).detalhes).toBeUndefined()
+  })
+
   it('não trata como campo um texto com dois-pontos que não é "campo: mensagem"', () => {
     const erro = converterErro(erroDaApi(400, { erro: 'Corpo da requisição inválido: verifique o JSON' }))
 

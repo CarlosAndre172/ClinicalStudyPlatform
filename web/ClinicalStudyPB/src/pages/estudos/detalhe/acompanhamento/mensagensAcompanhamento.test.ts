@@ -49,6 +49,33 @@ describe('mensagensAcompanhamento (T77)', () => {
     })
   })
 
+  it('RQ-T182-03: monta a mensagem com os detalhes autorizados, incluindo a virada de dia', () => {
+    const falha = erroHttp(409, 'Mensagem do servidor', 'CONFLITO_DE_HORARIO', {
+      visitaAgendadaId: 'va-2',
+      visitaNome: 'Retorno A',
+      estudoTitulo: 'Estudo X',
+      dataHora: '2026-11-25T23:30:00-03:00',
+      dataHoraTermino: '2026-11-26T00:30:00-03:00',
+    })
+    expect(interpretarErroDeAgendamento(falha)).toEqual({
+      geral: null,
+      data: null,
+      conflito: 'Conflito com «Retorno A» do estudo «Estudo X» (25/11/2026 23:30 – 26/11/2026 00:30). Escolha outro horário.',
+    })
+  })
+
+  it.each([undefined, { visitaNome: 'Nome que não deve aparecer' }])(
+    'RQ-T182-03: conflito sem detalhes completos não revela a visita nem o estudo',
+    (detalhes) => {
+      const falha = erroHttp(409, 'Mensagem do servidor', 'CONFLITO_DE_HORARIO', detalhes)
+      expect(interpretarErroDeAgendamento(falha)).toEqual({
+        geral: null,
+        data: null,
+        conflito: 'O horário pretendido conflita com outra visita do participante. Escolha outro horário.',
+      })
+    },
+  )
+
   it('erro por campo dataHora do servidor vai para o campo de data', () => {
     const falha = erroHttp(400, 'dataHora: A data e hora são obrigatórias', 'VALIDACAO_CAMPOS')
     expect(interpretarErroDeAgendamento(falha)).toEqual({ geral: null, data: 'A data e hora são obrigatórias' })

@@ -30,7 +30,9 @@ import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaAgendada;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaPlanejada;
 import UEPB.ESWII.ClinicalStudyPB.domain.regra.JanelaDeAgendamento;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaAgendadaRepository;
+import UEPB.ESWII.ClinicalStudyPB.security.AutorizacaoPorEstudo;
 import UEPB.ESWII.ClinicalStudyPB.service.AgendamentoVisitaService;
+import UEPB.ESWII.ClinicalStudyPB.service.ConflitoDeHorarioService;
 import UEPB.ESWII.ClinicalStudyPB.service.ConflitoRegraException;
 import UEPB.ESWII.ClinicalStudyPB.service.RecursoNaoEncontradoException;
 import UEPB.ESWII.ClinicalStudyPB.service.ValidacaoRegraException;
@@ -53,7 +55,7 @@ class AgendamentoVisitaServiceTest {
         repository = mock(VisitaAgendadaRepository.class);
         when(repository.saveAndFlush(any(VisitaAgendada.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
         when(repository.save(any(VisitaAgendada.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
-        service = new AgendamentoVisitaService(repository, RELOGIO);
+        service = new AgendamentoVisitaService(repository, RELOGIO, new ConflitoDeHorarioService(repository, mock(AutorizacaoPorEstudo.class), RELOGIO));
 
         Estudo estudo = estudo(StatusEstudo.RECRUTAMENTO);
         Candidato candidato = new Candidato();
@@ -154,6 +156,33 @@ class AgendamentoVisitaServiceTest {
         assertThat(salva.getAlteradoPor()).isSameAs(usuario);
         assertThat(salva.getCriadoEm()).isEqualTo(AGORA);
         assertThat(salva.getAlteradoEm()).isEqualTo(AGORA);
+    }
+
+    @Test
+    @DisplayName("RF23: agendamento copia a duração da visita prevista")
+    void agendamentoCopiaDuracaoDaVisitaPrevista() {
+        visita.setDuracaoMinutos(90);
+        LocalDateTime inicio = HOJE.atTime(10, 0);
+
+        VisitaAgendada salva = service.agendarVisita(participacao, visita, inicio, usuario);
+
+        assertThat(salva.getDuracaoMinutos()).isEqualTo(90);
+        assertThat(salva.dataHoraTermino()).isEqualTo(HOJE.atTime(11, 30));
+    }
+
+    @Test
+    @DisplayName("RF23: reagendamento preserva a duração original, mesmo se a prevista mudar")
+    void reagendamentoPreservaDuracaoOriginal() {
+        visita.setDuracaoMinutos(90);
+        VisitaAgendada agendada = service.agendarVisita(participacao, visita, HOJE.atTime(10, 0), usuario);
+        visita.setDuracaoMinutos(120);
+        LocalDateTime novoInicio = HOJE.plusDays(1).atTime(11, 0);
+
+        VisitaAgendada salva = service.reagendarVisita(agendada, novoInicio, usuario);
+
+        assertThat(salva.getDataHoraAgendada()).isEqualTo(novoInicio);
+        assertThat(salva.getDuracaoMinutos()).isEqualTo(90);
+        assertThat(salva.dataHoraTermino()).isEqualTo(novoInicio.plusMinutes(90));
     }
 
     @Test

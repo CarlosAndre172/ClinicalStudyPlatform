@@ -14,10 +14,11 @@ import UEPB.ESWII.ClinicalStudyPB.controller.dto.VisitaResponse;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Acao;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.Estudo;
 import UEPB.ESWII.ClinicalStudyPB.domain.model.VisitaPlanejada;
+import UEPB.ESWII.ClinicalStudyPB.domain.regra.DuracaoDeVisita;
 import UEPB.ESWII.ClinicalStudyPB.repository.AcaoRepository;
 import UEPB.ESWII.ClinicalStudyPB.repository.VisitaPlanejadaRepository;
 
-/** RF06: visitas planejadas e suas ações, editáveis só em planejamento e sempre ordenadas pelo dia previsto. */
+/** RF06/RF23: visitas planejadas com duração e suas ações, editáveis só em planejamento e ordenadas pelo dia previsto. */
 @Service
 @Transactional
 public class VisitaService {
@@ -138,9 +139,11 @@ public class VisitaService {
     }
 
     private static void preencher(VisitaPlanejada visita, VisitaRequest dados) {
+        DuracaoDeVisita.valida(dados.duracaoMinutos());
         visita.setNome(dados.nome().trim());
         visita.setDiaPrevisto(dados.diaPrevisto());
         visita.setTolerancia(dados.tolerancia());
+        visita.setDuracaoMinutos(dados.duracaoMinutos());
     }
 
     private static void preencher(Acao acao, AcaoRequest dados) {

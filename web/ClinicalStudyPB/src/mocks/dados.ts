@@ -72,11 +72,11 @@ export function criarEstadoInicial(): EstadoMock {
 
   const visitas: VisitaResponse[] = [
     {
-      id: 'd0000001-0000-4000-8000-000000000001', estudoId: ESTUDO_PLANEJAMENTO, nome: 'Triagem', diaPrevisto: 0, tolerancia: 0, ordem: 1,
+      id: 'd0000001-0000-4000-8000-000000000001', estudoId: ESTUDO_PLANEJAMENTO, nome: 'Triagem', diaPrevisto: 0, tolerancia: 0, duracaoMinutos: 60, ordem: 1,
       acoes: [{ id: 'a0000001-0000-4000-8000-000000000001', visitaId: 'd0000001-0000-4000-8000-000000000001', nome: 'Aferição de pressão', descricao: null, categoria: 'AVALIACAO_CLINICA' }],
     },
-    { id: 'd0000002-0000-4000-8000-000000000001', estudoId: ESTUDO_RECRUTAMENTO, nome: 'Visita inicial', diaPrevisto: 0, tolerancia: 0, ordem: 1, acoes: [] },
-    { id: 'd0000002-0000-4000-8000-000000000002', estudoId: ESTUDO_RECRUTAMENTO, nome: 'Retorno mensal', diaPrevisto: 30, tolerancia: 5, ordem: 2, acoes: [] },
+    { id: 'd0000002-0000-4000-8000-000000000001', estudoId: ESTUDO_RECRUTAMENTO, nome: 'Visita inicial', diaPrevisto: 0, tolerancia: 0, duracaoMinutos: 60, ordem: 1, acoes: [] },
+    { id: 'd0000002-0000-4000-8000-000000000002', estudoId: ESTUDO_RECRUTAMENTO, nome: 'Retorno mensal', diaPrevisto: 30, tolerancia: 5, duracaoMinutos: 60, ordem: 2, acoes: [] },
   ]
 
   const candidatos: CandidatoResponse[] = [

@@ -177,7 +177,8 @@ export interface paths {
          *     2. 409 `TIPO_DE_SOLICITACAO_INCOMPATIVEL`: o pedido é de retirada e não pode ser atendido como reagendamento.
          *     3. 409 `SOLICITACAO_JA_RESPONDIDA`: a solicitação não está mais `PENDENTE`.
          *     4. Regras do reagendamento (RF12): 409 `ESTUDO_FORA_DE_RECRUTAMENTO_OU_EXECUCAO`, 409 `PARTICIPANTE_RETIRADO`,
-         *        409 `VISITA_NAO_ESTA_AGENDADA`, 400 `DATA_NO_PASSADO` e 409 `DATA_FORA_DA_JANELA`.
+         *        409 `VISITA_NAO_ESTA_AGENDADA`, 400 `DATA_NO_PASSADO`, 409 `DATA_FORA_DA_JANELA` e
+         *        409 `CONFLITO_DE_HORARIO` (RF23). A duração registrada da visita é preservada.
          *
          *     Perfis: só COORDENADOR; PESQUISADOR, ADMINISTRADOR e PARTICIPANTE recebem 403.
          */
@@ -1356,6 +1357,10 @@ export interface components {
                 campo?: string;
                 erro?: string;
             }[];
+            /** @description Objeto opcional com informações complementares da regra; omitido quando vazio. Para CONFLITO_DE_HORARIO, contém visitaAgendadaId, visitaNome, estudoTitulo, dataHora e dataHoraTermino somente quando o autor pode ler o estudo da visita conflitante. */
+            detalhes?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * @description Situação de uma visita agendada. A visita nasce AGENDADA; REALIZADA, AUSENTE e CANCELADA são finais.
@@ -1405,6 +1410,18 @@ export interface components {
              * @example 2026-11-24T09:30:00-03:00
              */
             dataHora: string;
+            /**
+             * Format: int32
+             * @description Duração registrada no agendamento, em minutos (RF23).
+             * @example 60
+             */
+            duracaoMinutos: number;
+            /**
+             * Format: date-time
+             * @description Término agendado no fuso do centro, calculado somando a duração ao início.
+             * @example 2026-11-19T10:30:00-03:00
+             */
+            dataHoraTermino: string;
             situacao: components["schemas"]["SituacaoVisita"];
             /**
              * Format: date-time
@@ -1815,7 +1832,7 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
-            /** @description Regra de negócio violada; "codigo" identifica a regra (ordem na descrição da operação). */
+            /** @description Regra de negócio violada, incluindo CONFLITO_DE_HORARIO (RF23). Se o autor não pode ler o estudo conflitante, mantém o 409 com mensagem genérica e sem detalhes. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1823,8 +1840,19 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "erro": "Esta solicitação já foi respondida.",
-                     *       "codigo": "SOLICITACAO_JA_RESPONDIDA"
+                     *       "status": 409,
+                     *       "codigoRegra": "CONFLITO_DE_HORARIO",
+                     *       "mensagem": "Conflito de horário com «Retorno 30 dias» (Estudo fictício), de 19/11/2026 09:30 a 19/11/2026 10:30.",
+                     *       "errosCampo": [],
+                     *       "erro": "Conflito de horário com «Retorno 30 dias» (Estudo fictício), de 19/11/2026 09:30 a 19/11/2026 10:30.",
+                     *       "codigo": "CONFLITO_DE_HORARIO",
+                     *       "detalhes": {
+                     *         "visitaAgendadaId": "d6300000-0000-4000-8000-000000001982",
+                     *         "visitaNome": "Retorno 30 dias",
+                     *         "estudoTitulo": "Estudo fictício",
+                     *         "dataHora": "2026-11-19T09:30:00-03:00",
+                     *         "dataHoraTermino": "2026-11-19T10:30:00-03:00"
+                     *       }
                      *     }
                      */
                     "application/json": components["schemas"]["Erro"];

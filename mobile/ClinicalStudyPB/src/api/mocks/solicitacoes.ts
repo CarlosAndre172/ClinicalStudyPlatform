@@ -33,6 +33,7 @@ function visitaQueJaOcorreu(): MinhaVisitaMock {
     id: VISITA_QUE_JA_OCORREU,
     visitaNome: 'Visita de demonstração do erro 409',
     dataHora: '2026-12-20T09:30:00-03:00',
+    dataHoraTermino: '2026-12-20T10:30:00-03:00',
     atividades: [],
   };
 }

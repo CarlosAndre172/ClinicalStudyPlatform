@@ -4,7 +4,8 @@ import { agendamentoApi } from '../../../../api/agendamento'
 import type { SituacaoVisita } from '../../../../api/tipos'
 import { Campo } from '../../../../components/ui/Campo'
 import { useCarregamento } from '../../../../hooks/useCarregamento'
-import { formatarDataHora } from '../../../../utils/datas'
+import { formatarDuracaoHorario } from '../../../../utils/duracaoVisita'
+import { formatarIntervalo } from '../../../../utils/formatarHorario'
 import { useEstudoDetalhe } from '../contexto'
 import { AcoesDaVisita } from './AcoesDaVisita'
 import { SeloSituacaoVisita } from './SeloSituacaoVisita'
@@ -168,7 +169,7 @@ export function AbaAgenda() {
               <table className="tabela">
                 <thead>
                   <tr>
-                    <th>Data e hora</th>
+                    <th>Horário</th>
                     <th>Participante</th>
                     <th>Visita</th>
                     <th>Situação</th>
@@ -178,7 +179,10 @@ export function AbaAgenda() {
                 <tbody>
                   {lista.conteudo.map((item) => (
                     <tr key={item.visitaAgendadaId}>
-                      <td>{formatarDataHora(item.dataHora)}</td>
+                      <td>
+                        {formatarIntervalo(item.dataHora, item.dataHoraTermino, true)}
+                        <small className="linha-extra">Duração: {formatarDuracaoHorario(item.duracaoMinutos)}</small>
+                      </td>
                       <td>
                         {item.participanteCodigo} · {item.participanteNome}
                       </td>
@@ -200,6 +204,7 @@ export function AbaAgenda() {
                             participacaoId: item.participacaoId,
                             situacao: item.situacao,
                             dataHora: item.dataHora,
+                            duracaoMinutos: item.duracaoMinutos,
                             visitaNome: item.visitaNome,
                             participanteNome: item.participanteNome,
                             presencaConfirmadaEm: item.presencaConfirmadaEm,

@@ -3,7 +3,7 @@
 > **Sprint 5** · PBI-34 · RF23 Duração das visitas e conflito de horários  
 > **Responsável:** I3 · **Estimativa:** 2h · **Prazo:** Seg 28/12  
 > **Depende de:** T178  
-> **Situação:** ⬜ A implementar
+> **Situação:** Implementada e validada localmente; revisão da PR e integração pendentes.
 
 > Antes de começar, leia as [convenções e o contrato compartilhado da Sprint 5](00-convencoes-e-contrato-compartilhado.md): ajustes ao planejamento, endpoints, DTOs, códigos de erro, tabelas e dados de demonstração valem para esta task. A origem dos requisitos está na [seção 9](#9-origem-dos-requisitos-especificação-e-planejamento).
 
@@ -26,9 +26,9 @@ Acrescentar a duração ao contrato e ao formulário da aba Visitas, com valida�
 | `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/VisitaServiceTest.java` | Alterar | Duração |
 | `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/VisitaEndpointTest.java` | Alterar | 400 `DURACAO_INVALIDA` |
 | `backend/ClinicalStudyPB/src/test/java/UEPB/ESWII/ClinicalStudyPB/support/CenarioRecrutamento.java` | Alterar | Helper com duração padrão de 60 |
-| `docs/api/openapi-sprint3.yaml` | Alterar | `VisitaRequest` e `VisitaResponse` com `duracaoMinutos` |
-| `web/ClinicalStudyPB/src/api/visitas.ts` | Alterar | Tipo e envio |
-| `web/ClinicalStudyPB/src/pages/estudos/detalhe/abas/AbaVisitas.tsx` | Alterar | Campo "Duração (min)" e coluna na lista |
+| `docs/api/openapi-sprint2.yaml` | Alterar | `VisitaRequest` e `VisitaResponse` com `duracaoMinutos` |
+| `web/ClinicalStudyPB/src/api/schema.d.ts` e `mobile/ClinicalStudyPB/src/api/schema.d.ts` | Regenerar | Tipos de visita a partir do contrato da Sprint 2 |
+| `web/ClinicalStudyPB/src/pages/estudos/detalhe/abas/AbaVisitas.tsx` | Alterar | Campo "Duração (minutos)" e indicação no cartão da lista |
 | `web/ClinicalStudyPB/src/pages/estudos/detalhe/abas/AbaVisitas.test.tsx` | Alterar | Campo, erro e lista |
 | `web/ClinicalStudyPB/e2e/support/api.ts` | Alterar | `criarVisita` com `duracaoMinutos` |
 
@@ -39,11 +39,11 @@ Todos os requisitos (`RQ-T179-NN`) precisam estar atendidos para a task ser conc
 ### API
 - **RQ-T179-01** `VisitaRequest.duracaoMinutos` (`Integer`) é obrigatório no contrato. Ausente, menor que 1 ou maior que 1440: **400** `DURACAO_INVALIDA` com a mensagem "A duração deve ser de 1 a 1440 minutos." (a regra é de `DuracaoDeVisita`; o código é o mesmo no campo e na API).
 - **RQ-T179-02** `VisitaService.criar` e `atualizar` gravam a duração; a edição continua permitida **só em planejamento** (`ESTUDO_FORA_DE_PLANEJAMENTO`, 409). Mudar a duração não altera visitas agendadas já existentes (não há nenhuma em planejamento).
-- **RQ-T179-03** `VisitaResponse` traz `duracaoMinutos`; o `openapi-sprint3.yaml` descreve o campo e o 400.
+- **RQ-T179-03** `VisitaResponse` traz `duracaoMinutos`; o `openapi-sprint2.yaml` descreve o campo e o 400.
 
 ### Formulário e lista (web)
 - **RQ-T179-04** Campo numérico "Duração (minutos)" no formulário da visita prevista, com valor inicial 60, `min=1`, `max=1440`, e validação no campo (mensagem antes do envio e a mesma mensagem quando a API devolver `DURACAO_INVALIDA`).
-- **RQ-T179-05** A lista de visitas previstas ganha a coluna "Duração" ("60 min"; a partir de 120, "2 h"), e a edição de uma visita já existente carrega o valor atual.
+- **RQ-T179-05** A lista de visitas previstas ganha a indicação "Duração" no resumo de cada cartão existente ("60 min"; a partir de 120, "2 h", com os minutos restantes quando necessário), e a edição de uma visita já existente carrega o valor atual.
 - **RQ-T179-06** Estudo fora de planejamento: o formulário continua somente leitura, como hoje (conferir que nada se tornou editável).
 
 ### Testes de apoio
@@ -55,12 +55,12 @@ Operações existentes `POST /api/estudos/{estudoId}/visitas` e `PUT .../visitas
 
 ## 6. Testes
 
-Backend: criar e atualizar com 1, 60 e 1440 (aceitos), 0, 1441 e ausente (400); estudo fora de planejamento (409); duração na resposta. Web: campo, valor inicial, erro no campo, coluna da lista e somente leitura fora de planejamento. Regressão das suítes que criam visitas.
+Backend: criar e atualizar com 1, 60 e 1440 (aceitos), 0, 1441 e ausente (400); estudo fora de planejamento (409); duração na resposta. Web: campo, valor inicial, erro no campo, duração no cartão da lista e somente leitura fora de planejamento. Regressão das suítes que criam visitas. Resultados e reprodução em [testes-t179.md](../../testes/testes-t179.md).
 
 ## 7. Critérios de aceite
 
-- [ ] A visita prevista é criada e editada com duração; valores inválidos são recusados no campo e na API.
-- [ ] A lista mostra a duração e a regra de só editar em planejamento continua valendo.
+- [x] A visita prevista é criada e editada com duração; valores inválidos são recusados no campo e na API.
+- [x] A lista mostra a duração e a regra de só editar em planejamento continua valendo.
 
 ## 8. Cuidados e fora de escopo
 

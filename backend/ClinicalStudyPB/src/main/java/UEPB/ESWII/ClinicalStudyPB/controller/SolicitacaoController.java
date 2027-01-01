@@ -35,6 +35,7 @@ import UEPB.ESWII.ClinicalStudyPB.service.SolicitacaoConsultaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -128,12 +129,13 @@ public class SolicitacaoController {
     @PreAuthorize(Permissoes.ESCRITA_RECRUTAMENTO)
     @Operation(summary = "Atender um pedido de reagendamento",
             description = "Regra 3: atende um pedido de reagendamento em uma única transação, reagendando a visita "
-                    + "pelas regras do RF12, limpando a confirmação de presença e marcando o pedido como `ATENDIDA`. "
+                    + "pelas regras do RF12 e RF23, limpando a confirmação de presença e marcando o pedido como `ATENDIDA`. "
                     + "Antes das verificações abaixo, responde 400 `CORPO_INVALIDO` ou `VALIDACAO_CAMPOS` "
                     + "(`dataHora` obrigatória). Ordem de verificação: 404 `RECURSO_NAO_ENCONTRADO`; 409 "
                     + "`TIPO_DE_SOLICITACAO_INCOMPATIVEL`; 409 `SOLICITACAO_JA_RESPONDIDA`; regras do RF12: 409 "
                     + "`ESTUDO_FORA_DE_RECRUTAMENTO_OU_EXECUCAO`, 409 `PARTICIPANTE_RETIRADO`, 409 "
-                    + "`VISITA_NAO_ESTA_AGENDADA`, 400 `DATA_NO_PASSADO` e 409 `DATA_FORA_DA_JANELA`. Perfis: só "
+                    + "`VISITA_NAO_ESTA_AGENDADA`, 400 `DATA_NO_PASSADO`, 409 `DATA_FORA_DA_JANELA` e "
+                    + "409 `CONFLITO_DE_HORARIO` (RF23). A duração registrada é preservada. Perfis: só "
                     + "COORDENADOR; PESQUISADOR, ADMINISTRADOR e PARTICIPANTE recebem 403.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Solicitação atendida, com a visita já reagendada"),
@@ -145,8 +147,11 @@ public class SolicitacaoController {
                     content = @Content(schema = @Schema(implementation = ErroResponse.class))),
             @ApiResponse(responseCode = "404", description = "Solicitação não encontrada",
                     content = @Content(schema = @Schema(implementation = ErroResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Regra de negócio violada; o código identifica a regra",
-                    content = @Content(schema = @Schema(implementation = ErroResponse.class)))
+            @ApiResponse(responseCode = "409", description = ErroResponse.DESCRICAO_CONFLITO_HORARIO,
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErroResponse.class),
+                            examples = @ExampleObject(name = "CONFLITO_DE_HORARIO",
+                                    value = ErroResponse.EXEMPLO_CONFLITO_HORARIO)))
     })
     public SolicitacaoResponse atender(
             @Parameter(description = "UUID da solicitação do participante") @PathVariable UUID solicitacaoId,

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -53,7 +54,12 @@ class VisitaEndpointTest {
     }
 
     private static String corpoVisita(String nome, int dia, int tolerancia) {
-        return "{\"nome\":\"" + nome + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":" + tolerancia + "}";
+        return corpoVisita(nome, dia, tolerancia, 60);
+    }
+
+    private static String corpoVisita(String nome, int dia, int tolerancia, int duracaoMinutos) {
+        return "{\"nome\":\"" + nome + "\",\"diaPrevisto\":" + dia + ",\"tolerancia\":" + tolerancia
+                + ",\"duracaoMinutos\":" + duracaoMinutos + "}";
     }
 
     private static String corpoAcao(String nome, String categoria) {
@@ -61,7 +67,7 @@ class VisitaEndpointTest {
     }
 
     @Test
-    @DisplayName("201 ao criar a visita: devolve o dia, a tolerância, a ordem e a lista de ações vazia")
+    @DisplayName("201 ao criar a visita: devolve o dia, a tolerância, a duração, a ordem e as ações")
     void criaVisita() throws Exception {
         enviar(mvc, "POST", urlVisitas(), pesquisador, corpoVisita("Triagem", 0, 2))
                 .andExpect(status().isCreated())
@@ -70,6 +76,7 @@ class VisitaEndpointTest {
                 .andExpect(jsonPath("$.nome").value("Triagem"))
                 .andExpect(jsonPath("$.diaPrevisto").value(0))
                 .andExpect(jsonPath("$.tolerancia").value(2))
+                .andExpect(jsonPath("$.duracaoMinutos").value(60))
                 .andExpect(jsonPath("$.ordem").value(1))
                 .andExpect(jsonPath("$.acoes", hasSize(0)));
     }
@@ -88,6 +95,7 @@ class VisitaEndpointTest {
         enviar(mvc, "GET", urlVisitas(), pesquisador, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].nome").value("Triagem")).andExpect(jsonPath("$[0].ordem").value(1))
+                .andExpect(jsonPath("$[0].duracaoMinutos").value(60))
                 .andExpect(jsonPath("$[0].acoes", hasSize(2)))
                 .andExpect(jsonPath("$[1].nome").value("Seguimento")).andExpect(jsonPath("$[1].ordem").value(2))
                 .andExpect(jsonPath("$[2].id").value(retorno)).andExpect(jsonPath("$[2].ordem").value(3));
@@ -120,7 +128,8 @@ class VisitaEndpointTest {
                 .andExpect(status().isCreated()));
 
         enviar(mvc, "PUT", urlVisitas() + "/" + a, pesquisador, corpoVisita("A", 20, 5)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.diaPrevisto").value(20)).andExpect(jsonPath("$.tolerancia").value(5));
+                .andExpect(jsonPath("$.diaPrevisto").value(20)).andExpect(jsonPath("$.tolerancia").value(5))
+                .andExpect(jsonPath("$.duracaoMinutos").value(60));
         enviar(mvc, "GET", urlVisitas(), pesquisador, null)
                 .andExpect(jsonPath("$[0].nome").value("B")).andExpect(jsonPath("$[1].nome").value("A"));
 
@@ -129,15 +138,62 @@ class VisitaEndpointTest {
         enviar(mvc, "DELETE", "/api/visitas/" + a + "/acoes/" + acao, pesquisador, null).andExpect(status().isNoContent());
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {1, 60, 1440})
+    @DisplayName("RF23: POST grava a duração informada e GET a retorna")
+    void criaComDuracao(int duracao) throws Exception {
+        enviar(mvc, "POST", urlVisitas(), pesquisador, corpoVisita("Triagem", 0, 0, duracao))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.duracaoMinutos").value(duracao));
+        enviar(mvc, "GET", urlVisitas(), pesquisador, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].duracaoMinutos").value(duracao));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 60, 1440})
+    @DisplayName("RF23: PUT altera a duração informada e GET a retorna")
+    void atualizaDuracao(int duracao) throws Exception {
+        String visita = id(enviar(mvc, "POST", urlVisitas(), pesquisador, corpoVisita("Triagem", 0, 0, 90))
+                .andExpect(status().isCreated()));
+
+        enviar(mvc, "PUT", urlVisitas() + "/" + visita, pesquisador, corpoVisita("Triagem", 0, 0, duracao))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.duracaoMinutos").value(duracao));
+        enviar(mvc, "GET", urlVisitas(), pesquisador, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].duracaoMinutos").value(duracao));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", ",\"duracaoMinutos\":null", ",\"duracaoMinutos\":-1", ",\"duracaoMinutos\":0",
+            ",\"duracaoMinutos\":1441", ",\"duracaoMinutos\":60.5", ",\"duracaoMinutos\":2147483648"})
+    @DisplayName("RF23: duração inválida responde 400 DURACAO_INVALIDA no POST e PUT sem gravar alterações")
+    void rejeitaDuracaoInvalida(String campoDuracao) throws Exception {
+        String corpo = "{\"nome\":\"Outra\",\"diaPrevisto\":5,\"tolerancia\":2" + campoDuracao + "}";
+        String mensagem = "A duração deve ser de 1 a 1440 minutos.";
+
+        enviar(mvc, "POST", urlVisitas(), pesquisador, corpo).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("DURACAO_INVALIDA"))
+                .andExpect(jsonPath("$.erro").value(mensagem));
+        enviar(mvc, "GET", urlVisitas(), pesquisador, null).andExpect(jsonPath("$", hasSize(0)));
+
+        String visita = criarVisita(mvc, pesquisador, estudo, "Triagem", 0);
+        enviar(mvc, "PUT", urlVisitas() + "/" + visita, pesquisador, corpo).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("DURACAO_INVALIDA"))
+                .andExpect(jsonPath("$.erro").value(mensagem));
+        enviar(mvc, "GET", urlVisitas(), pesquisador, null).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].nome").value("Triagem"))
+                .andExpect(jsonPath("$[0].diaPrevisto").value(0))
+                .andExpect(jsonPath("$[0].tolerancia").value(0))
+                .andExpect(jsonPath("$[0].duracaoMinutos").value(60));
+    }
+
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
-            "nome ausente|{\"diaPrevisto\":0,\"tolerancia\":0}|nome",
-            "nome em branco|{\"nome\":\"  \",\"diaPrevisto\":0,\"tolerancia\":0}|nome",
-            "dia ausente|{\"nome\":\"Triagem\",\"tolerancia\":0}|diaPrevisto",
-            "dia negativo|{\"nome\":\"Triagem\",\"diaPrevisto\":-1,\"tolerancia\":0}|diaPrevisto",
-            "tolerância ausente|{\"nome\":\"Triagem\",\"diaPrevisto\":0}|tolerancia",
-            "tolerância negativa|{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":-1}|tolerancia",
-            "tolerância acima de 30|{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":31}|tolerancia" })
+            "nome ausente|{\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}|nome",
+            "nome em branco|{\"nome\":\"  \",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}|nome",
+            "dia ausente|{\"nome\":\"Triagem\",\"tolerancia\":0,\"duracaoMinutos\":60}|diaPrevisto",
+            "dia negativo|{\"nome\":\"Triagem\",\"diaPrevisto\":-1,\"tolerancia\":0,\"duracaoMinutos\":60}|diaPrevisto",
+            "tolerância ausente|{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"duracaoMinutos\":60}|tolerancia",
+            "tolerância negativa|{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":-1,\"duracaoMinutos\":60}|tolerancia",
+            "tolerância acima de 30|{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":31,\"duracaoMinutos\":60}|tolerancia" })
     @DisplayName("400 com o nome do campo e a mensagem quando a visita é inválida")
     void visitaInvalida(String caso, String json, String campo) throws Exception {
         enviar(mvc, "POST", urlVisitas(), pesquisador, json).andExpect(status().isBadRequest())
@@ -244,7 +300,7 @@ class VisitaEndpointTest {
         String codigo = "ESTUDO_FORA_DE_PLANEJAMENTO";
         enviar(mvc, "POST", urlVisitas(), pesquisador, corpoVisita("Nova", 5, 0)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value(codigo));
-        enviar(mvc, "PUT", urlVisitas() + "/" + visita, pesquisador, corpoVisita("Triagem", 0, 1)).andExpect(status().isConflict())
+        enviar(mvc, "PUT", urlVisitas() + "/" + visita, pesquisador, corpoVisita("Triagem", 0, 1, 90)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value(codigo));
         enviar(mvc, "DELETE", urlVisitas() + "/" + visita, pesquisador, null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value(codigo));
@@ -256,6 +312,7 @@ class VisitaEndpointTest {
                 .andExpect(jsonPath("$.codigo").value(codigo));
 
         enviar(mvc, "GET", urlVisitas(), pesquisador, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].acoes", hasSize(1)));
+                .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].acoes", hasSize(1)))
+                .andExpect(jsonPath("$[0].duracaoMinutos").value(60));
     }
 }

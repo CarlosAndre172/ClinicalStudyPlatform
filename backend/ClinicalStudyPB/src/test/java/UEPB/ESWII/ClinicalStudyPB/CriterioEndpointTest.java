@@ -90,7 +90,7 @@ class CriterioEndpointTest {
 
     private void avancarParaRecrutamento() throws Exception {
         enviar("POST", "/api/estudos/" + estudo + "/visitas", pesquisador,
-                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0}").andExpect(status().isCreated());
+                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}").andExpect(status().isCreated());
         enviar("POST", "/api/estudos/" + estudo + "/transicoes", pesquisador, "{\"destino\":\"RECRUTAMENTO\"}")
                 .andExpect(status().isOk());
     }

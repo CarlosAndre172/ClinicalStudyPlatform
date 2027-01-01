@@ -66,7 +66,7 @@ class EstudoTransicaoEndpointTest {
                 "{\"tipo\":\"INCLUSAO\",\"titulo\":\"Idade adulta\",\"descricao\":\"Maior de 18 anos\"}")
                 .andExpect(status().isCreated());
         enviar("/api/estudos/" + estudo + "/visitas", pesquisador,
-                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0}").andExpect(status().isCreated());
+                "{\"nome\":\"Triagem\",\"diaPrevisto\":0,\"tolerancia\":0,\"duracaoMinutos\":60}").andExpect(status().isCreated());
     }
 
     private ResultActions avancar(String estudo, String token, String destino) throws Exception {

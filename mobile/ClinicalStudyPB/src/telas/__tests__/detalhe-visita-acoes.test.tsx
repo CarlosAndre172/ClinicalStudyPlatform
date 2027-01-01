@@ -18,6 +18,8 @@ const visita: MinhaVisita = {
   estudoTitulo: 'Estudo de pressão arterial',
   visitaNome: 'Retorno 30 dias',
   dataHora: '2026-11-24T09:30:00-03:00',
+  duracaoMinutos: 60,
+  dataHoraTermino: '2026-11-24T10:30:00-03:00',
   situacao: 'AGENDADA',
   dataHoraRealizada: null,
   motivo: null,
@@ -82,6 +84,32 @@ describe('Detalhe da visita: botões (T126, RQ-01)', () => {
     await abrir();
 
     expect(proximas).not.toHaveBeenCalled();
+  });
+});
+
+describe('Detalhe da visita: limites de duração do RF23', () => {
+  it.each([
+    {
+      duracaoMinutos: 1,
+      dataHora: '2026-12-31T23:59:00-04:00',
+      dataHoraTermino: '2027-01-01T00:00:00-04:00',
+      intervalo: '31/12/2026 23:59 – 01/01/2027 00:00',
+      duracao: '1 min',
+    },
+    {
+      duracaoMinutos: 1440,
+      dataHora: '2026-12-31T15:00:00-03:00',
+      dataHoraTermino: '2027-01-01T15:00:00-03:00',
+      intervalo: '31/12/2026 15:00 – 01/01/2027 15:00',
+      duracao: '24 h',
+    },
+  ])('RQ-T183-10: exibe o término da API para $duracaoMinutos minutos', async ({
+    duracaoMinutos, dataHora, dataHoraTermino, intervalo, duracao,
+  }) => {
+    await abrir({ ...visita, duracaoMinutos, dataHora, dataHoraTermino });
+
+    expect(screen.getByText(intervalo)).toBeTruthy();
+    expect(screen.getByLabelText(`Duração: ${duracao}`)).toBeTruthy();
   });
 });
 
@@ -177,6 +205,24 @@ describe('Detalhe da visita: ao voltar do formulário (T126, RQ-04)', () => {
     expect(await screen.findByTestId('selo-reagendamento-solicitado')).toBeTruthy();
     expect(screen.queryByTestId('botao-pedir-reagendamento')).toBeNull();
     expect(proximas).toHaveBeenCalledTimes(1);
+  });
+
+  it('RQ-T182-05: ao voltar ao foco, mostra início, término e duração atualizados pela API', async () => {
+    const reagendada: MinhaVisita = {
+      ...visita,
+      dataHora: '2026-11-25T14:00:00-03:00',
+      dataHoraTermino: '2026-11-25T15:30:00-03:00',
+      duracaoMinutos: 90,
+    };
+    jest.spyOn(visitasApi, 'proximas').mockResolvedValue([reagendada]);
+    await abrir();
+    expect(screen.getByLabelText('Duração: 1 h')).toBeTruthy();
+
+    await act(async () => simularFoco());
+
+    expect(await screen.findByText('25/11/2026 14:00 – 15:30')).toBeTruthy();
+    expect(screen.getByLabelText('Duração: 1 h 30 min')).toBeTruthy();
+    expect(screen.queryByText('24/11/2026 09:30 – 10:30')).toBeNull();
   });
 
   it('voltar sem aviso apenas recarrega a visita', async () => {
